@@ -129,7 +129,10 @@ function home() {
 function searchView() {
   return `${header()}
   <section class="intro">
-    <div class="orb">${assistantOrb()}</div>
+    <div class="orb">
+      <span class="figma-dots" aria-hidden="true">${icon('halo')}</span>
+      ${assistantOrb()}
+    </div>
     <h1>Что будем искать?</h1>
     <p>Скажи или напиши, где ищешь жильё,<br>сколько нужно комнат и какой бюджет</p>
   </section>

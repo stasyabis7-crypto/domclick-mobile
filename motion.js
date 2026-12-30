@@ -49,6 +49,9 @@ const screenMotion = (() => {
   function revealSearch(scene, travelling) {
     const start = travelling ? 820 : 155
     if (!travelling) entrance(scene.querySelector('.traveller'), 0, 10, 620, .74)
+    scene.querySelector('.figma-dots').animate([{opacity: 0}, {opacity: 1}], {
+      delay: travelling ? 570 : 90, duration: 750, easing: 'ease-in-out', fill: 'backwards'
+    })
     entrance(scene.querySelector('h1'), start, 21)
     entrance(scene.querySelector('.intro p'), start + 70, 19)
     scene.querySelectorAll('header button').forEach((item, i) =>
@@ -99,6 +102,7 @@ const screenMotion = (() => {
   }
 
   function leave(scene, down) {
+    scene.querySelector('.figma-dots')?.animate([{opacity: 0}], {duration: 180, fill: 'forwards'})
     scene.inert = true
     scene.setAttribute('aria-hidden', 'true')
     const travel = down ? '-103%' : '84%'

@@ -21,6 +21,17 @@
 }
 .traveller { z-index: 1; }
 .intro .orb { pointer-events: none; }
+/* Original 202px Figma artwork behind the 72px pearl. The mask only
+   attenuates existing dots, so it cannot tint or brighten the background. */
+.figma-dots {
+  position: absolute;
+  inset: -90.278%;
+  --fade: radial-gradient(circle closest-side, transparent 26%, #0005 36%, #000e 49%, #000 56%);
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+.figma-dots img { width: 100%; }
+
 .traveller .pearl::before, .traveller .pearl::after {
   content: "";
   position: absolute;
@@ -61,6 +72,18 @@
   }
   .field .pearl { transition: scale .22s ease; }
   .field:active .pearl { scale: .91; }
+  .figma-dots {
+    animation: follow-pearl 4.6s ease-in-out infinite;
+    animation-delay: calc(var(--phase, 0s) + .36s);
+  }
+  .figma-dots img {
+    --light: linear-gradient(115deg, #000c 20%, #000 48%, #000c 76%);
+    -webkit-mask-image: var(--light);
+    mask-image: var(--light);
+    -webkit-mask-size: 260% 100%;
+    mask-size: 260% 100%;
+    animation: dot-light 4.6s ease-in-out infinite alternate;
+  }
   .float { animation: drift 4.6s ease-in-out infinite; }
   [data-screen="home"] .float { animation-name: hover-field; }
   .float .pearl::before { animation: revolve 6.7s linear infinite reverse; }
@@ -86,6 +109,15 @@
   0%, 100% { transform: translate3d(0,0,0); }
   45% { transform: translate3d(-2px,-1.5px,0) scale(.96); }
   76% { transform: translate3d(0,1px,0) scale(.995); }
+}
+@keyframes follow-pearl {
+  0%, 100% { transform: translate3d(0,0,0); }
+  42% { transform: translate3d(3.5px,-5px,0); }
+  76% { transform: translate3d(-3.5px,2px,0); }
+}
+@keyframes dot-light {
+  from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
 }
 @keyframes drift {
   0%, 100% { transform: translate3d(0,0,0); }
