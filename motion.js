@@ -11,20 +11,15 @@ const screenMotion = (() => {
   const examples = ['Двушка до 18 млн ₽', 'Квартира у парка', 'До метро 10 минут', 'Студия в центре']
 
   function cycleHints(scene, delay) {
-    const input = scene.querySelector('input')
+    const searching = !!scene.querySelector('.intro')
     const hint = scene.querySelector('.hint')
-    let index = input ? 1 : 0
+    let index = searching ? 1 : 0
     let length = 0
     let erasing = false
-    let timer
-    function display(value) {
-      // Keep the input empty, so the microphone stays available until real input.
-      if (input) input.placeholder = value || ' '
-      else hint.textContent = value
-    }
+    const display = value => { hint.textContent = value }
     function step() {
-      if (!scene.isConnected || scene.inert || input?.value || input === document.activeElement) return
-      if (reduced.matches) return display(input ? 'Напиши запрос' : 'Найти или спросить ИИ')
+      if (!scene.isConnected || scene.inert) return
+      if (reduced.matches) return display(searching ? 'Напиши запрос' : 'Найти или спросить ИИ')
       const example = examples[index]
       length += erasing ? -1 : 1
       display(example.slice(0, length))
@@ -37,20 +32,10 @@ const screenMotion = (() => {
         index = (index + 1) % examples.length
         wait = 290
       }
-      timer = setTimeout(step, wait)
+      setTimeout(step, wait)
     }
-    input?.addEventListener('focus', () => {
-      clearTimeout(timer)
-      display('')
-    })
-    input?.addEventListener('blur', () => {
-      if (input.value) return
-      length = 0
-      erasing = false
-      timer = setTimeout(step, 280)
-    })
     display('')
-    timer = setTimeout(step, delay)
+    setTimeout(step, delay)
   }
 
   // Reserve the full line widths so that the text doesn't re-center on every letter.
@@ -210,14 +195,14 @@ const screenMotion = (() => {
     }, {once: true})
     entrance(scene.querySelector('h1'), start, 21)
     entrance(scene.querySelector('.intro p'), start + 70, 19)
-    scene.querySelectorAll('header button').forEach((item, i) =>
+    scene.querySelectorAll('header .round').forEach((item, i) =>
       entrance(item, start + 95 + 35 * i, -11, 550, .94))
     scene.querySelectorAll('.tile').forEach((item, i) => {
       const delay = start + 145 + 88 * i
       entrance(item, delay, 34, 640, .978)
       revealContents(item, delay + 65)
     })
-    entrance(scene.querySelector('input'), start + 365, 22)
+    entrance(scene.querySelector('.hint'), start + 365, 22)
     cycleHints(scene, start + 420)
     entrance(scene.querySelector('[data-action="voice"]'), start + 420, 20, 620, .82)
   }
@@ -505,7 +490,7 @@ const screenMotion = (() => {
       departing.className = 'departing'
       departing.append(old)
       if (returningHome) {
-        // Preserve the drag offset and mask the outgoing screen as it passes the status bar.
+        // Preserve the drag offset and mask the outgoing screen as it leaves the viewport.
         old.inert = true
         app.replaceChildren(scene, departing)
         old.animate([

@@ -1,11 +1,9 @@
 const app = document.querySelector('#app')
-const dialog = document.querySelector('dialog')
 const phone = document.querySelector('#phone')
-const example = 'Найди двушку в Нижнем Новгороде до 18 млн ₽'
 const suggestions = [
-  ['Двушка до 18 млн ₽', 'По бюджету', 'budget', example],
-  ['Квартира в центре города', 'По району', 'center', 'Найди квартиру в центре Нижнего Новгорода'],
-  ['До метро пешком 10 минут', 'По времени в пути', 'metro', 'Найди квартиру в 10 минутах пешком от метро']
+  ['Двушка до 18 млн ₽', 'По бюджету', 'budget'],
+  ['Квартира в центре города', 'По району', 'center'],
+  ['До метро пешком 10 минут', 'По времени в пути', 'metro']
 ]
 const listings = {
   park: { title: 'Вид на парк', price: '16,8', area: 44, floor: '6', address: 'Нижний Новгород' },
@@ -15,7 +13,6 @@ const listings = {
 // Each page load starts a fresh demo, including for visitors of the previous version.
 try { localStorage.removeItem('domclick.favorites') } catch {}
 let saved = []
-const recent = []
 let state = { screen: 'home', depth: 0 }
 let timer
 history.replaceState(state, '')
@@ -30,11 +27,6 @@ window.addEventListener('popstate', e => {
   state = e.state || { screen: 'home', depth: 0 }
   render()
 })
-
-function search(query) {
-  if (!recent.includes(query)) recent.unshift(query)
-  go('results', { query }, state.screen === 'voice')
-}
 
 function toggleSaved() {
   const id = state.id
@@ -84,12 +76,6 @@ function returnHome() {
   else go('home', {}, true)
 }
 
-function escapeText(value) {
-  const span = document.createElement('span')
-  span.textContent = value
-  return span.innerHTML
-}
-
 const icon = name => `<img class="icon" src="assets/${name}.svg" alt="">`
 const photo = name => `<img src="assets/${name}.png" alt="">`
 const button = (action, label, content, classes = 'glass round') =>
@@ -117,7 +103,7 @@ function header() {
   } else if (screen === 'detail') {
     tools = button('new', 'Перейти в ИИ-поиск', assistantOrb(), 'round assistant')
   } else {
-    tools = button('history', 'История запросов', icon(screen === 'search' ? 'recent' : 'history'), 'glass round history')
+    tools = `<span class="glass round history">${icon(screen === 'search' ? 'recent' : 'history')}</span>`
   }
   return `<header>
     ${button('back', 'Назад', icon('back'))}
@@ -130,13 +116,11 @@ function stats(pairs) {
     `<span><strong>${value}</strong><small>${label}</small></span>`).join('')}</span>`
 }
 
-function tile(title, subtitle, name, action) {
+function tile(title, subtitle, name) {
   const classes = `glass tile ${name === 'river' ? 'river' : ''}`
   const content = `<span class="tile-photo">${photo(name)}</span>
     <span class="tile-copy"><strong>${title}${icon('open')}</strong><small>${subtitle}</small></span>`
-  return action
-    ? `<button class="${classes}" data-action="${action}">${content}</button>`
-    : `<div class="${classes}">${content}</div>`
+  return `<div class="${classes}">${content}</div>`
 }
 
 function home() {
@@ -178,12 +162,11 @@ function searchView() {
     <p>Скажи или напиши, где ищешь жильё,<br>сколько нужно комнат и какой бюджет</p>
   </section>
   <section class="dock">
-    ${suggestions.map(([title, sub, name]) => tile(title, sub, name, name)).join('')}
-    <form class="bar">
-      <input type="text" placeholder="Напиши запрос" aria-label="Напиши запрос" enterkeyhint="search" autocomplete="off" maxlength="120">
+    ${suggestions.map(([title, sub, name]) => tile(title, sub, name)).join('')}
+    <div class="bar voice-bar">
+      <span class="field hint" aria-hidden="true">Напиши запрос</span>
       ${button('voice','Голосовой запрос',icon('mic'),'blue round')}
-      <button type="submit" class="blue round send" aria-label="Найти">${icon('arrow')}</button>
-    </form>
+    </div>
   </section>`
 }
 
@@ -266,14 +249,6 @@ function detail() {
   </div>`
 }
 
-function menu(title, items) {
-  clearTimeout(timer)
-  dialog.innerHTML = `<h2 id="dialog-title">${title}</h2>${items.map(([action, label]) =>
-    `<button class="glass" data-action="${action}">${escapeText(label)}</button>`).join('')}
-    <button class="white" data-action="close">Закрыть</button>`
-  dialog.showModal()
-}
-
 const actions = {
   back: () => history.back(),
   new: () => go('search'),
@@ -281,8 +256,7 @@ const actions = {
   stop: finishVoice,
   river: () => go('detail', {id: 'river'}),
   park: () => go('detail', {id: 'park'}),
-  save: toggleSaved,
-  history: () => menu('История запросов', (recent.length ? recent : [example]).map((q,i) => ['recent-'+i, q]))
+  save: toggleSaved
 }
 
 // A gesture belongs to the surface where it started, even after leaving its bounds.
@@ -302,7 +276,7 @@ app.addEventListener('pointerdown', event => {
   dragged = false
   cancelSwipe()
   const scene = app.querySelector('.scene:not([inert])')
-  if (!scene || dialog.open || !event.isPrimary || event.button !== 0 || event.target.closest('input')) return
+  if (!scene || !event.isPrimary || event.button !== 0) return
   if (window.visualViewport?.scale > 1) return
   const notice = event.target.closest('.save-notice')
   swipe = {
@@ -346,7 +320,7 @@ app.addEventListener('pointerup', event => {
   const distance = dy * direction
   const dx = Math.abs(event.clientX - swipe.x)
   const notice = direction < 0 && swipe.notice
-  if (distance < (notice ? 32 : 52) || distance < dx * 1.35 || dialog.open) return cancelSwipe()
+  if (distance < (notice ? 32 : 52) || distance < dx * 1.35) return cancelSwipe()
   dragged = true
   swipe = null
   if (notice) return notice.dispatchEvent(new Event('swipeup'))
@@ -363,28 +337,15 @@ app.addEventListener('lostpointercapture', event => {
   if (event.target === app && event.pointerId === swipe?.id) cancelSwipe()
 })
 
-document.addEventListener('click', event => {
-  // A swipe starting on a card must not also activate it on release.
-  if (dragged && event.detail && app.contains(event.target)) return
-  const target = event.target.closest('[data-action]')
-  if (event.target === dialog) dialog.close()
-  if (!target) return
-  if (dialog.open) dialog.close()
-  const key = target.dataset.action
-  const suggestion = suggestions.find(item => item[2] === key)
-  if (suggestion) search(suggestion[3])
-  else if (key.startsWith('recent-')) search(recent[Number(key.slice(7))] || example)
-  else actions[key]?.()
-})
-
-app.addEventListener('submit', e => {
-  e.preventDefault()
-  const value = e.target.querySelector('input').value.trim()
-  if (value) search(value)
+app.addEventListener('click', event => {
+  if (dragged && event.detail) return
+  const target = event.target.closest('button[data-action]')
+  if (!target || target.disabled || target.closest('[inert]')) return
+  actions[target.dataset.action]?.()
 })
 
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || dialog.open) return
+  if (e.key !== 'Escape') return
   if (state.depth) history.back()
 })
 
@@ -396,18 +357,13 @@ function finishVoice() {
   screenMotion.pressMicrophone(mic, () => {
     if (!mic.isConnected) return
     mic.disabled = false
-    if (!dialog.open) search(example)
+    go('results', {}, true)
   })
 }
 
-function schedule() {
-  clearTimeout(timer)
-  if (state.screen === 'voice') timer = setTimeout(finishVoice, 3500 - screenMotion.pressDuration)
-}
-dialog.addEventListener('close', schedule)
 function render() {
+  clearTimeout(timer)
   cancelSwipe()
-  if (dialog.open) dialog.close()
   const content = ({home, search: searchView, voice, results, detail})[state.screen]()
   screenMotion.show(phone, app, state.screen, content, state.id)
   // Fetch the next screen's photos before the user reaches the cards.
@@ -419,22 +375,7 @@ function render() {
     image.src = 'assets/' + name + '.png'
   }
   app.focus({preventScroll: true})
-  schedule()
+  if (state.screen === 'voice') timer = setTimeout(finishVoice, 3500 - screenMotion.pressDuration)
 }
 
-function resize() {
-  const vv = window.visualViewport
-  const typing = document.activeElement?.tagName === 'INPUT'
-  const height = typing && vv ? vv.height : window.innerHeight
-  phone.style.setProperty('--available', height + 'px')
-  phone.classList.toggle('typing', typing && height < 560)
-  if (typing && vv) phone.style.setProperty('--offset', vv.offsetTop + 'px')
-  else phone.style.removeProperty('--offset')
-}
-window.visualViewport?.addEventListener('resize', resize)
-window.visualViewport?.addEventListener('scroll', resize)
-window.addEventListener('resize', resize)
-document.addEventListener('focusin', resize)
-document.addEventListener('focusout', () => requestAnimationFrame(resize))
-resize()
 render()
