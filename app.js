@@ -191,7 +191,7 @@ function voice() {
   return `${header()}
     <section class="listening">
       <div class="orb">${button('stop','Завершить голосовой запрос',icon('mic'),'round white')}</div>
-      <h1>Слушаю…</h1>
+      <h1 aria-label="Слушаю…">Слушаю<span class="listening-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></h1>
       <p>«Найди двушку в Нижнем Новгороде<br>до 18 млн ₽»</p>
     </section>`
 }
