@@ -147,6 +147,7 @@ header .round { width: 48px; height: 48px; }
 .tile-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,#e6eeff 12.093%,#e6eeffe6 24.995%,#e6eeffc6 35.766%,#e6eeff00 63.061%); }
 .tile-copy { z-index: 1; }
 .tile strong { height: 22px; }
+button.tile small { margin-top: 2px; }
 .intro, .listening { position: absolute; width: 100%; }
 .intro { top: min(33.294cqh, 100cqh - 483px); }
 .listening { top: 54.03cqh; }
