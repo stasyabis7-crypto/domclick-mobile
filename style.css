@@ -252,6 +252,7 @@ dialog:has(.tile)::backdrop { -webkit-backdrop-filter: blur(8px); backdrop-filte
 dialog h2 { margin-bottom: 12px; outline: none; }
 
 .save-notice {
+  --notice-inset: 12px;
   position: absolute;
   z-index: 2;
   inset: var(--top) 6px auto;
@@ -265,12 +266,13 @@ dialog h2 { margin-bottom: 12px; outline: none; }
   backdrop-filter: blur(24px) saturate(1.35);
   box-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff96, 0 8px 24px #226e8020;
 }
-.notice-top { display: flex; align-items: center; justify-content: space-between; padding-left: 12px; }
+.notice-top { display: flex; align-items: center; justify-content: space-between; padding-left: var(--notice-inset); }
 .save-notice .dismiss { display: grid; place-items: center; flex: 0 0 44px; height: 44px; }
-.save-notice .blue { width: 100%; height: 46px; margin-top: 5px; font-size: 15px; font-weight: 600; }
+.save-notice .blue { padding: 0 18px; height: 46px; margin: 5px 0 0 var(--notice-inset); font-size: 15px; font-weight: 600; }
 #app:has(> .save-notice:not([inert])) header { opacity: 0; }
 @container (max-width: 370px) {
-  .notice-top { font-size: 14px; padding-left: 6px; }
+  .save-notice { --notice-inset: 6px; }
+  .notice-top { font-size: 14px; }
 }
 @container (max-height: 650px) {
   .save-notice { padding: 0 8px 6px; border-radius: 26px; top: calc(var(--top) - 4px); }

@@ -12,11 +12,9 @@ const listings = {
   river: { title: 'Вид на реку', price: '17,5', area: 48, floor: '17', address: 'Нижневолжская наб., д. 3' }
 }
 
+// Each page load starts a fresh demo, including for visitors of the previous version.
+try { localStorage.removeItem('domclick.favorites') } catch {}
 let saved = []
-try {
-  const ids = JSON.parse(localStorage.getItem('domclick.favorites'))
-  if (Array.isArray(ids)) saved = ids.filter(id => Object.hasOwn(listings, id))
-} catch {}
 const recent = []
 let state = { screen: 'home', depth: 0 }
 let timer
@@ -43,7 +41,6 @@ function toggleSaved() {
   const id = state.id
   const removing = saved.includes(id)
   saved = removing ? saved.filter(key => key !== id) : [id, ...saved]
-  try { localStorage.setItem('domclick.favorites', JSON.stringify(saved)) } catch {}
   addedFavorite = !removing
   const save = app.querySelector('[data-action="save"]')
   save.disabled = true
