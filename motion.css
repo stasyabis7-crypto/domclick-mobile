@@ -135,13 +135,15 @@ header [data-action="back"] img { transform: translateX(-.5px); }
   #phone[data-screen="results"] .sky {
     transition: transform 1s ease, filter 1s ease;
   }
-  .unfold .root, .unfold .join { transform-box: fill-box; }
-  .unfold .root { transform-origin: center top; animation: spread-join .34s .25s ease-out backwards; }
-  .unfold .branch {
-    stroke-dasharray: 1;
-    animation: connect-branch .69s .39s cubic-bezier(.34,.03,.22,1) backwards;
+  .unfold .split::before { animation: illuminate .78s .27s ease-in-out backwards; }
+  .unfold .split::after { animation: illuminate .82s 1s ease-in-out backwards; }
+  .unfold .threads {
+    -webkit-mask-image: linear-gradient(black 42%, transparent 58%);
+    mask-image: linear-gradient(black 42%, transparent 58%);
+    -webkit-mask-size: 100% 240%;
+    mask-size: 100% 240%;
+    animation: connect-branch 1.22s .32s cubic-bezier(.38,.1,.28,1) backwards;
   }
-  .unfold .join { transform-origin: center bottom; animation: spread-join .44s .91s ease-out backwards; }
   .unfold .card[inert], .pending { cursor: default; pointer-events: none; }
   .pending > :not(.skeleton) { visibility: hidden; }
   .pending:is(.glass,.profile) { background: transparent; box-shadow: none; }
@@ -240,8 +242,8 @@ header [data-action="back"] img { transform: translateX(-.5px); }
   from { background-position: 107% 0; }
   to { background-position: -7% 0; }
 }
-@keyframes connect-branch { from { stroke-dashoffset: 1; } }
-@keyframes spread-join {
-  from { opacity: 0; transform: scale(.07,.6); }
-  to { opacity: 1; transform: none; }
+@keyframes connect-branch {
+  from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
 }
+@keyframes illuminate { from { opacity: 0; } }

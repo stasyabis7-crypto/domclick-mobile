@@ -55,7 +55,7 @@ function showSavedNotice() {
       <span role="status">Квартира добавлена в избранное</span>
       <button type="button" class="dismiss" aria-label="Закрыть уведомление">${icon('close')}</button>
     </div>
-    <button type="button" class="blue" data-action="favorites">Посмотреть все</button>`
+    <span class="blue">Посмотреть все</span>`
   app.prepend(notice)
   let timeout
   function dismiss() {
@@ -69,20 +69,10 @@ function showSavedNotice() {
     }).onfinish = () => notice.remove()
   }
   notice.querySelector('.dismiss').addEventListener('click', dismiss)
+  notice.addEventListener('swipeup', dismiss)
   notice.addEventListener('focusin', () => clearTimeout(timeout))
   notice.addEventListener('focusout', () => { timeout = setTimeout(dismiss, 1800) })
   timeout = setTimeout(dismiss, 5500)
-}
-
-function showFavorites() {
-  app.querySelector('.save-notice')?.remove()
-  dialog.innerHTML = `<h2 id="dialog-title" tabindex="-1" autofocus>Избранное</h2>
-    ${saved.map(id => {
-      const flat = listings[id]
-      return tile(flat.title, `${flat.price} млн ₽ · ${flat.area} м²`, id, id)
-    }).join('')}
-    <button type="button" class="white" data-action="close">Закрыть</button>`
-  dialog.showModal()
 }
 
 // A new query can start from a listing several entries after home.
@@ -122,7 +112,7 @@ function header() {
     tools = `<span class="glass round plus">${icon('plus')}</span>
       <span class="glass round history">${icon('history')}</span>`
   } else if (screen === 'detail') {
-    tools = button('new', 'Домклик ИИ', 'Домклик ИИ' + pearl(true), 'brand')
+    tools = button('new', 'Перейти в ИИ-поиск', pearl(true), 'round assistant')
   } else {
     tools = button('history', 'История запросов', icon(screen === 'search' ? 'recent' : 'history'), 'glass round history')
   }
@@ -217,15 +207,16 @@ function card(id) {
 }
 
 function branches() {
-  // Map the two ends to the card centers. The flared joins meet the glass tangentially.
-  return `<svg viewBox="0 0 188 100" preserveAspectRatio="none" aria-hidden="true">
-    <path class="root" d="M74 0 H114 C98 0 94.75 2 94.75 11 H93.25 C93.25 2 90 0 74 0Z"/>
-    ${[0,188].map(x => `
-      <path class="branch" pathLength="1" d="M94 10 C94 53 ${x} 46 ${x} 90"/>
-      <g transform="translate(${x} 100)">
-        <path class="join" d="M-20 0 C-5 0 -.75 -2 -.75 -11 H.75 C.75 -2 5 0 20 0Z"/>
-      </g>`).join('')}
-  </svg>`
+  // Keep the strokes tangent to the flared ends as the card spacing changes.
+  return `<div class="threads" aria-hidden="true">
+    <svg viewBox="0 0 188 100" preserveAspectRatio="none">
+      <path d="M62 0 H126 C101 0 95.2 1 95.2 12 H92.8 C92.8 1 87 0 62 0Z"/>
+      <path d="M94 12 Q94 18 89 24 C92 21 92 20 94 20 C96 20 96 21 99 24 Q94 18 94 12Z"/>
+      ${[0,188].map(x => `
+        <path class="branch" d="M94 11 C94 49 ${x} 51 ${x} 86"/>
+        <path transform="translate(${x} 100)" d="M-28 0 C-6 0 -1.2 -2 -1.2 -15 H1.2 C1.2 -2 6 0 28 0Z"/>`).join('')}
+    </svg>
+  </div>`
 }
 
 function results() {
@@ -254,14 +245,14 @@ function detail() {
   const favorite = saved.includes(state.id)
   return `<div class="interior">${photo(state.id)}</div>${header()}
     <section class="dock">
-      <button class="glass panel listing ${state.id}" data-action="expand">
+      <div class="glass panel listing ${state.id}">
         <span class="amount">${flat.price} млн ₽</span>${icon('arrow')}
         <strong>${flat.address}</strong>
         <span class="tags"><span>${flat.title}</span></span>
         ${stats([['2','Комнат'],[flat.area+' м²','Площадь'],[state.id === 'river' ? '17 из 24' : '6','Этаж']])}
-      </button>
+      </div>
       <div class="bar">
-        <button class="white" data-action="map">Посмотреть на карте</button>
+        <span class="white">Посмотреть на карте</span>
         <button class="glass round" aria-label="${favorite ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${favorite}" data-action="save">${icon(favorite ? 'heart-filled' : 'heart')}</button>
       </div>
     </section>`
@@ -274,12 +265,6 @@ function menu(title, items) {
   dialog.showModal()
 }
 
-function showMap() {
-  const id = state.id
-  const address = id === 'river' ? 'Нижний Новгород, ' + listings.river.address : 'Нижний Новгород'
-  window.open('https://yandex.ru/maps/?text=' + encodeURIComponent(address), '_blank', 'noopener,noreferrer')
-}
-
 const actions = {
   back: () => history.back(),
   new: () => go('search'),
@@ -288,20 +273,17 @@ const actions = {
   river: () => go('detail', {id: 'river'}),
   park: () => go('detail', {id: 'park'}),
   save: toggleSaved,
-  favorites: showFavorites,
-  history: () => menu('История запросов', (recent.length ? recent : [example]).map((q,i) => ['recent-'+i, q])),
-  map: showMap,
-  expand: () => phone.classList.toggle('photo-only')
+  history: () => menu('История запросов', (recent.length ? recent : [example]).map((q,i) => ['recent-'+i, q]))
 }
 
-// Pull the active scene so the sphere continues from its position at release.
+// A gesture belongs to the surface where it started, even after leaving its bounds.
 let swipe
 let dragged = false
 
 function cancelSwipe() {
-  if (swipe?.scene) {
-    swipe.scene.classList.remove('pulling')
-    swipe.scene.style.removeProperty('--pull')
+  if (swipe?.surface) {
+    swipe.surface.classList.remove('pulling')
+    swipe.surface.style.removeProperty('--pull')
   }
   swipe = null
 }
@@ -312,10 +294,12 @@ app.addEventListener('pointerdown', event => {
   if (state.screen !== 'home' && state.screen !== 'search') return
   if (dialog.open || !event.isPrimary || event.button !== 0 || event.target.closest('input')) return
   if (window.visualViewport?.scale > 1) return
+  const notice = event.target.closest('.save-notice')
   swipe = {
+    notice,
     id: event.pointerId, x: event.clientX, y: event.clientY,
     direction: state.screen === 'home' ? -1 : 1,
-    scene: app.querySelector('.scene:not([inert])')
+    surface: notice || app.querySelector('.scene:not([inert])')
   }
 })
 
@@ -328,19 +312,22 @@ app.addEventListener('pointermove', event => {
     dragged = true
     app.setPointerCapture(event.pointerId)
     if (distance <= dx) return cancelSwipe()
-    swipe.scene?.classList.add('pulling')
+    swipe.surface?.classList.add('pulling')
   }
-  const pull = swipe.direction * 72 * Math.tanh(Math.max(0, distance - 10) / 100)
-  swipe.scene?.style.setProperty('--pull', `${pull}px`)
+  const delta = Math.max(0, distance - 10)
+  const pull = swipe.notice ? -delta : swipe.direction * 72 * Math.tanh(delta / 100)
+  swipe.surface?.style.setProperty('--pull', `${pull}px`)
 })
 
 app.addEventListener('pointerup', event => {
   if (event.pointerId !== swipe?.id) return
   const distance = (event.clientY - swipe.y) * swipe.direction
   const dx = Math.abs(event.clientX - swipe.x)
-  if (distance < 52 || distance < dx * 1.35 || dialog.open) return cancelSwipe()
+  const { notice } = swipe
+  if (distance < (notice ? 32 : 52) || distance < dx * 1.35 || dialog.open) return cancelSwipe()
   dragged = true
   swipe = null
+  if (notice) return notice.dispatchEvent(new Event('swipeup'))
   if (state.screen === 'search') returnHome()
   else actions.new()
 })
@@ -353,10 +340,6 @@ app.addEventListener('lostpointercapture', event => {
 document.addEventListener('click', event => {
   // A swipe starting on a card must not also activate it on release.
   if (dragged && event.detail && app.contains(event.target)) return
-  if (phone.classList.contains('photo-only')) {
-    phone.classList.remove('photo-only')
-    return
-  }
   const target = event.target.closest('[data-action]')
   if (event.target === dialog) dialog.close()
   if (!target) return
@@ -376,8 +359,7 @@ app.addEventListener('submit', e => {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || dialog.open) return
-  if (phone.classList.contains('photo-only')) phone.classList.remove('photo-only')
-  else if (state.depth) history.back()
+  if (state.depth) history.back()
 })
 
 function finishVoice() {
@@ -400,7 +382,6 @@ dialog.addEventListener('close', schedule)
 function render() {
   cancelSwipe()
   if (dialog.open) dialog.close()
-  phone.classList.remove('photo-only')
   const content = ({home, search: searchView, voice, results, detail})[state.screen]()
   screenMotion.show(phone, app, state.screen, content)
   if (state.screen === 'home' && addedFavorite) showSavedNotice()
