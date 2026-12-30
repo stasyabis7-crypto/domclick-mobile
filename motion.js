@@ -252,7 +252,7 @@ const screenMotion = (() => {
   function revealResults(app) {
     const grid = app.querySelector('.results-grid')
     grid.classList.add('unfold')
-    entrance(app.querySelector('header [data-action="new"]'), 40, -6, 380, .86)
+    entrance(app.querySelector('header .plus'), 40, -6, 380, .86)
     const footer = [grid.querySelector('.difference'), ...app.querySelectorAll('.actions .row')]
     footer.forEach(item => { item.style.visibility = 'hidden' })
 
@@ -348,5 +348,22 @@ const screenMotion = (() => {
     else welcome(scene, previous)
   }
 
-  return {show}
+  const pressDuration = 340
+  function pressMicrophone(mic, done) {
+    if (reduced.matches) return done()
+    const timing = {duration: pressDuration, easing: 'cubic-bezier(.34,0,.22,1)'}
+    mic.animate([
+      {boxShadow: '0 0 0 0 #ffffff00'},
+      {boxShadow: '0 0 0 5px #ffffff94', offset: .28},
+      {boxShadow: '0 0 0 28px #ffffff00'}
+    ], timing)
+    mic.animate([
+      {transform: 'scale(1)', backgroundColor: '#fff'},
+      {transform: 'scale(.84)', backgroundColor: '#d2f5ef', offset: .32},
+      {transform: 'scale(1.035)', backgroundColor: '#fff', offset: .76},
+      {transform: 'scale(1)', backgroundColor: '#fff'}
+    ], timing).onfinish = done
+  }
+
+  return {show, pressMicrophone, get pressDuration() { return reduced.matches ? 0 : pressDuration }}
 })()

@@ -18,8 +18,9 @@ try {
   if (Array.isArray(ids)) saved = ids.filter(id => Object.hasOwn(listings, id))
 } catch {}
 const recent = []
-let state = { screen: 'home', query: example, filter: '', depth: 0 }
+let state = { screen: 'home', depth: 0 }
 let timer
+let addedFavorite
 history.replaceState(state, '')
 
 function go(screen, changes = {}, replace = false) {
@@ -29,13 +30,13 @@ function go(screen, changes = {}, replace = false) {
 }
 
 window.addEventListener('popstate', e => {
-  state = e.state || { screen: 'home', query: example, filter: '', depth: 0 }
+  state = e.state || { screen: 'home', depth: 0 }
   render()
 })
 
 function search(query) {
   if (!recent.includes(query)) recent.unshift(query)
-  go('results', { query, filter: '' }, state.screen === 'voice')
+  go('results', { query }, state.screen === 'voice')
 }
 
 function toggleSaved() {
@@ -43,10 +44,48 @@ function toggleSaved() {
   const removing = saved.includes(id)
   saved = removing ? saved.filter(key => key !== id) : [id, ...saved]
   try { localStorage.setItem('domclick.favorites', JSON.stringify(saved)) } catch {}
-  if (!removing) {
-    app.querySelector('[data-action="save"]').innerHTML = icon('done')
-  }
+  addedFavorite = !removing
+  const save = app.querySelector('[data-action="save"]')
+  save.disabled = true
+  save.innerHTML = icon(removing ? 'heart' : 'heart-filled')
   returnHome()
+}
+
+function showSavedNotice() {
+  const notice = document.createElement('aside')
+  notice.className = 'glass save-notice'
+  notice.innerHTML = `<div class="notice-top">
+      <span role="status">Квартира добавлена в избранное</span>
+      <button type="button" class="dismiss" aria-label="Закрыть уведомление">${icon('close')}</button>
+    </div>
+    <button type="button" class="blue" data-action="favorites">Посмотреть все</button>`
+  app.prepend(notice)
+  let timeout
+  function dismiss() {
+    clearTimeout(timeout)
+    if (!notice.isConnected || notice.inert) return
+    if (notice.matches(':focus-within')) app.focus({preventScroll: true})
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return notice.remove()
+    notice.inert = true
+    notice.animate([{opacity: 0, transform: 'translateY(-40px) scale(.96)'}], {
+      duration: 380, easing: 'cubic-bezier(.4,0,.24,1)', fill: 'forwards'
+    }).onfinish = () => notice.remove()
+  }
+  notice.querySelector('.dismiss').addEventListener('click', dismiss)
+  notice.addEventListener('focusin', () => clearTimeout(timeout))
+  notice.addEventListener('focusout', () => { timeout = setTimeout(dismiss, 1800) })
+  timeout = setTimeout(dismiss, 5500)
+}
+
+function showFavorites() {
+  app.querySelector('.save-notice')?.remove()
+  dialog.innerHTML = `<h2 id="dialog-title" tabindex="-1" autofocus>Избранное</h2>
+    ${saved.map(id => {
+      const flat = listings[id]
+      return tile(flat.title, `${flat.price} млн ₽ · ${flat.area} м²`, id, id)
+    }).join('')}
+    <button type="button" class="white" data-action="close">Закрыть</button>`
+  dialog.showModal()
 }
 
 // A new query can start from a listing several entries after home.
@@ -61,14 +100,14 @@ function escapeText(value) {
   return span.innerHTML
 }
 
-const icon = name => `<img src="assets/${name}.svg" alt="">`
+const icon = name => `<img class="icon" src="assets/${name}.svg" alt="">`
 const photo = name => `<img src="assets/${name}.png" alt="">`
 const button = (action, label, content, classes = 'glass round') =>
   `<button type="button" class="${classes}" data-action="${action}" aria-label="${label}">${content}</button>`
 
 function pearl(detail = false) {
   return `<span class="pearl" aria-hidden="true">${['shine','lilac','blue','light'].map(
-    name => icon((detail ? 'detail-' : '') + name)).join('')}</span>`
+    name => `<img src="assets/${detail ? 'detail-' : ''}${name}.svg" alt="">`).join('')}</span>`
 }
 
 function assistantOrb() {
@@ -81,14 +120,18 @@ function assistantOrb() {
 
 function header() {
   const { screen } = state
+  let tools
+  if (screen === 'results') {
+    tools = `<span class="glass round plus">${icon('plus')}</span>
+      <span class="glass round history">${icon('history')}</span>`
+  } else if (screen === 'detail') {
+    tools = button('new', 'Домклик ИИ', 'Домклик ИИ' + pearl(true), 'brand')
+  } else {
+    tools = button('history', 'История запросов', icon(screen === 'search' ? 'recent' : 'history'), 'glass round history')
+  }
   return `<header>
     ${button('back', 'Назад', icon('back'))}
-    <div class="row">
-      ${screen === 'results' ? button('new', 'Новый запрос', icon('plus')) : ''}
-      ${screen === 'detail'
-        ? button('new', 'Домклик ИИ', 'Домклик ИИ' + pearl(true), 'brand')
-        : button('history', 'История запросов', icon(screen === 'search' ? 'recent' : 'history'))}
-    </div>
+    <div class="row">${tools}</div>
   </header>`
 }
 
@@ -146,7 +189,7 @@ function searchView() {
     <form class="bar">
       <input type="text" placeholder="Напиши запрос" aria-label="Напиши запрос" enterkeyhint="search" autocomplete="off" maxlength="120">
       ${button('voice','Голосовой запрос',icon('mic'),'blue round')}
-      <button type="submit" class="blue round send" aria-label="Найти">↑</button>
+      <button type="submit" class="blue round send" aria-label="Найти">${icon('arrow')}</button>
     </form>
   </section>`
 }
@@ -158,11 +201,6 @@ function voice() {
       <h1>Слушаю…</h1>
       <p>«Найди двушку в Нижнем Новгороде<br>до 18 млн ₽»</p>
     </section>`
-}
-
-function resultSummary() {
-  const text = state.filter ? 'Найдена 1 двушка' : 'Найдено 2 двушки'
-  return `<button data-action="new" class="glass query"><span>${text}<br>в Нижнем Новгороде</span></button>`
 }
 
 function card(id) {
@@ -182,35 +220,34 @@ function card(id) {
 }
 
 function branches() {
-  if (state.filter) return icon('connector')
-  // The two halves of split.svg, drawn from the shared point towards each card.
-  return `<svg viewBox="0 0 202 96" preserveAspectRatio="none" aria-hidden="true">
-    ${[7,195].map(x => {
-      const path = `M101 6C101 64.8174 ${x} 36.9565 ${x} 95`
-      return `<path d="${path}" pathLength="1" class="branch"/>
-        <path d="${path}" pathLength="1" class="spark"/>`
-    }).join('')}
-    <circle cx="101" cy="5" r="5" fill="white"/>
+  // Map the two ends to the card centers. The flared joins meet the glass tangentially.
+  return `<svg viewBox="0 0 188 100" preserveAspectRatio="none" aria-hidden="true">
+    <path class="root" d="M74 0 H114 C98 0 94.75 2 94.75 11 H93.25 C93.25 2 90 0 74 0Z"/>
+    ${[0,188].map(x => `
+      <path class="branch" pathLength="1" d="M94 10 C94 53 ${x} 46 ${x} 90"/>
+      <g transform="translate(${x} 100)">
+        <path class="join" d="M-20 0 C-5 0 -.75 -2 -.75 -11 H.75 C.75 -2 5 0 20 0Z"/>
+      </g>`).join('')}
   </svg>`
 }
 
 function results() {
-  return `${header()}${resultSummary()}
+  return `${header()}
+    <div class="glass query">Найдено 2 двушки<br>в Нижнем Новгороде</div>
     <div class="results-grid">
       <div class="split">${branches()}</div>
-      <div class="cards">${state.filter ? card(state.filter) : card('park') + card('river')}</div>
-      <small class="difference">${state.filter ? listings[state.filter].title :
-        'У парка на 700 тыс. ₽ дешевле,<br>у реки на 4 м² больше'}</small>
+      <div class="cards">${card('park')}${card('river')}</div>
+      <small class="difference">У парка на 700 тыс. ₽ дешевле,<br>у реки на 4 м² больше</small>
     </div>
     <section class="actions">
       <div class="row">
-        <button class="glass" data-action="cheaper" aria-pressed="${state.filter === 'park'}">До 17 млн ₽</button>
-        <button class="glass" data-action="larger" aria-pressed="${state.filter === 'river'}">От 45 м²</button>
+        <span class="glass">До 17 млн ₽</span>
+        <span class="glass">От 45 м²</span>
       </div>
       <div class="row">
-        <button class="glass" data-action="filters">Фильтры</button>
-        <button class="white" data-action="compare">Сравнить</button>
-        <button class="glass" data-action="map">На карте</button>
+        <span class="glass">Фильтры</span>
+        <span class="white">Сравнить</span>
+        <span class="glass">На карте</span>
       </div>
     </section>`
 }
@@ -221,14 +258,14 @@ function detail() {
   return `<div class="interior">${photo(state.id)}</div>${header()}
     <section class="dock">
       <button class="glass panel listing ${state.id}" data-action="expand">
-        <span class="amount">${flat.price} млн ₽</span>${icon('expand')}
+        <span class="amount">${flat.price} млн ₽</span>${icon('arrow')}
         <strong>${flat.address}</strong>
         <span class="tags"><span>${flat.title}</span></span>
         ${stats([['2','Комнат'],[flat.area+' м²','Площадь'],[state.id === 'river' ? '17 из 24' : '6','Этаж']])}
       </button>
       <div class="bar">
         <button class="white" data-action="map">Посмотреть на карте</button>
-        <button class="glass round" aria-label="${favorite ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${favorite}" data-action="save">${icon('heart')}</button>
+        <button class="glass round" aria-label="${favorite ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${favorite}" data-action="save">${icon(favorite ? 'heart-filled' : 'heart')}</button>
       </div>
     </section>`
 }
@@ -240,33 +277,22 @@ function menu(title, items) {
   dialog.showModal()
 }
 
-function filter(id) {
-  const filter = state.filter === id ? '' : id
-  if (state.screen === 'results') go('results', {filter}, true)
-  else go('results', {filter, query: example})
-}
-
 function showMap() {
-  const id = state.screen === 'detail' ? state.id : state.filter
+  const id = state.id
   const address = id === 'river' ? 'Нижний Новгород, ' + listings.river.address : 'Нижний Новгород'
   window.open('https://yandex.ru/maps/?text=' + encodeURIComponent(address), '_blank', 'noopener,noreferrer')
 }
 
 const actions = {
   back: () => history.back(),
-  new: () => go('search', {filter: ''}),
+  new: () => go('search'),
   voice: () => go('voice'),
-  stop: () => search(example),
+  stop: finishVoice,
   river: () => go('detail', {id: 'river'}),
   park: () => go('detail', {id: 'park'}),
   save: toggleSaved,
-  cheaper: () => filter('park'),
-  larger: () => filter('river'),
-  filters: () => menu('Фильтры', [['cheaper','До 17 млн ₽'],['larger','От 45 м²'],['all','Обе квартиры']]),
-  all: () => filter(''),
+  favorites: showFavorites,
   history: () => menu('История запросов', (recent.length ? recent : [example]).map((q,i) => ['recent-'+i, q])),
-  compare: () => menu('Сравнить', Object.entries(listings).map(([id,flat]) =>
-    [id, `${flat.title} · ${flat.price} млн ₽ · ${flat.area} м² · ${flat.floor}-й этаж`])),
   map: showMap,
   expand: () => phone.classList.toggle('photo-only')
 }
@@ -357,9 +383,21 @@ document.addEventListener('keydown', e => {
   else if (state.depth) history.back()
 })
 
+function finishVoice() {
+  const mic = app.querySelector('[data-action="stop"]')
+  if (!mic || mic.disabled) return
+  clearTimeout(timer)
+  mic.disabled = true
+  screenMotion.pressMicrophone(mic, () => {
+    if (!mic.isConnected) return
+    mic.disabled = false
+    if (!dialog.open) search(example)
+  })
+}
+
 function schedule() {
   clearTimeout(timer)
-  if (state.screen === 'voice') timer = setTimeout(actions.stop, 3500)
+  if (state.screen === 'voice') timer = setTimeout(finishVoice, 3500 - screenMotion.pressDuration)
 }
 dialog.addEventListener('close', schedule)
 function render() {
@@ -368,6 +406,8 @@ function render() {
   phone.classList.remove('photo-only')
   const content = ({home, search: searchView, voice, results, detail})[state.screen]()
   screenMotion.show(phone, app, state.screen, content)
+  if (state.screen === 'home' && addedFavorite) showSavedNotice()
+  addedFavorite = false
   // Fetch the next screen's photos before the user reaches the cards.
   const next = state.screen === 'home' ? ['budget', 'center', 'metro']
     : state.screen === 'search' ? ['park','river'] : []
