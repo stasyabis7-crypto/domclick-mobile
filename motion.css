@@ -13,35 +13,38 @@
   width: var(--size, 52px);
   aspect-ratio: 1;
 }
-.traveller, .float, .halo {
+.traveller, .float {
   display: grid;
   position: absolute;
   inset: 0;
   place-items: center;
 }
 .traveller { z-index: 1; }
-.halo { inset: -150%; }
-.halo canvas { display: block; width: 100%; height: 100%; }
-[data-screen="home"] .halo { opacity: 0; }
 .intro .orb { pointer-events: none; }
-.traveller .pearl { isolation: isolate; }
 .traveller .pearl::before, .traveller .pearl::after {
   content: "";
   position: absolute;
   pointer-events: none;
 }
+.traveller .pearl {
+  isolation: isolate;
+  background: linear-gradient(147deg, #fff 5%, #f3fffc 31%, #b9eddf 68%, #75bcd1 97%);
+  box-shadow: 0 6px 28px #6acac347, 0 0 22px #ffffffce;
+}
 .traveller .pearl::before {
   inset: -26%;
-  background:
-    radial-gradient(ellipse 48% 26% at 43% 70%, #79cde996, transparent),
-    radial-gradient(ellipse 45% 26% at 80% 52%, #54dea6b8, transparent);
+  background: radial-gradient(ellipse 44% 32% at 34% 70%, #4dbdecad, transparent),
+              radial-gradient(ellipse 39% 26% at 74% 48%, #22d7949e, transparent);
 }
 .traveller .pearl::after {
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(ellipse 38% 24% at 37% 19%, #fff, #ffffff00);
-  box-shadow: inset 0 1px 3px #fffd, inset 0 -2px 4px #d5ffeb99;
+  background: radial-gradient(ellipse 36% 23% at 33% 18%, #fff, #ffffff00);
+  box-shadow: inset 1px 1px 2px #fffc, inset -1px -2px 3px #ffffff88, inset 2px -7px 11px #c2ffff44;
 }
+.traveller .pearl img:nth-child(2) { opacity: .72; }
+.traveller .pearl img:nth-child(3) { opacity: .74; }
+
 @media (prefers-reduced-motion: no-preference) {
   #phone:is([data-screen="home"],[data-screen="search"]) .tide {
     animation: tide 10s ease-in-out infinite;

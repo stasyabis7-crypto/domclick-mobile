@@ -146,9 +146,9 @@ header .round { width: 48px; height: 48px; }
 .tile-copy { z-index: 1; }
 .tile strong { height: 22px; }
 .intro, .listening { position: absolute; width: 100%; }
-.intro { top: min(37cqh, 100cqh - 474px); }
+.intro { top: min(34cqh, 100cqh - 483px); }
 .listening { top: 54.03cqh; }
-.orb { position: absolute; left: 50%; transform: translate(-50%,-50%); top: -118px; display: grid; place-items: center; --size: 72px; }
+.orb { position: absolute; left: 50%; transform: translate(-50%,-50%); top: -92px; display: grid; place-items: center; --size: 90px; }
 .orb > * { grid-area: 1/1; }
 .orb button { position: relative; }
 .listening .orb { top: -115px; }
@@ -264,16 +264,16 @@ dialog h2 { margin-bottom: 12px; }
   .cover { height: var(--photo); }
   .difference { margin-top: 20px; }
   .split { height: calc(100% - var(--photo) - 101px - var(--gap)); }
-  .intro { top: min(37cqh, 100cqh - 430px); }
-  .intro .orb { top: -115px; }
+  .intro { top: min(34cqh, 100cqh - 438px); }
+  .intro .orb { top: -83px; }
   .tile { height: 74px; }
   .greeting { top: min(30cqh, 100cqh - 480px); }
   .greeting.has-saved { top: min(30cqh, 100cqh - 511px); }
   .progress { transform: translate(-50%,-50%) scale(.85); }
 }
 @container (max-height: 690px) {
-  .intro { top: 36cqh; }
-  .intro .orb { top: -96px; --size: 58px; }
+  .intro { top: 33cqh; }
+  .intro .orb { top: -72px; --size: 76px; }
   .tile { height: 64px; }
   .greeting { top: min(29cqh, 100cqh - 430px); }
   .greeting.has-saved { top: min(29cqh, 100cqh - 464px); }
@@ -287,9 +287,9 @@ dialog h2 { margin-bottom: 12px; }
   .actions button { height: 44px; }
 }
 @container (max-height: 620px) {
-  .intro { top: 35cqh; }
+  .intro { top: 32cqh; }
   .intro p { font-size: 14px; line-height: 17px; }
-  .intro .orb { --size: 44px; top: -74px; }
+  .intro .orb { --size: 64px; top: -60px; }
   .tile { height: 56px; }
   .greeting.has-saved { top: min(29cqh, 100cqh - 428px); }
   .greeting h1 { font-size: 27px; line-height: 29px; }

@@ -46,92 +46,6 @@ const screenMotion = (() => {
     entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
   }
 
-  // A low-resolution light field is scaled smoothly behind the sharp particles.
-  // Bend the blue/mint boundary around the sphere and concentrate light along
-  // the curve. The outer falloff blends it into the existing page gradient.
-  function lightField() {
-    const canvas = document.createElement('canvas')
-    const side = canvas.width = canvas.height = 156
-    const ctx = canvas.getContext('2d')
-    const pixels = ctx.createImageData(side, side)
-    const field = []
-    for (let y = 0; y < side; y++) {
-      for (let x = 0; x < side; x++) {
-        const u = (x + .5) / side * 2 - 1
-        const v = (y + .5) / side * 2 - 1
-        const r = Math.hypot(u, v)
-        if (r > 1 || r < .23) continue
-        const a = Math.atan2(v, u)
-        field.push({
-          index: (side * y + x) * 4, u, v, r,
-          fade: Math.min(1, (1 - r) * 1.9) ** 2,
-          bend: Math.sin(2 * a + r * 3), turn: Math.cos(2 * a + r * 3)
-        })
-      }
-    }
-    return phase => {
-      const sin = Math.sin(phase), cos = Math.cos(phase)
-      for (const p of field) {
-        const swell = p.bend * cos + p.turn * sin
-        const d = p.r + .065 * swell + .045 * p.u * sin
-        const arc = (d - .44) * 10
-        const glow = 1 / (1 + arc * arc)
-        const deflection = (.35 + .14 * cos) * (.7 - d) / p.r
-        const mint = Math.min(1, Math.max(0, .5 + p.u - p.v * .55 + deflection * swell))
-        const i = p.index
-        pixels.data[i] = 116 + 9 * mint + 118 * glow
-        pixels.data[i+1] = 201 + 40 * mint + 40 * glow
-        pixels.data[i+2] = 246 - 52 * mint + 42 * glow
-        pixels.data[i+3] = 160 * p.fade
-      }
-      ctx.putImageData(pixels, 0, 0)
-      return canvas
-    }
-  }
-
-  let haloFrame
-  function drawHalo(canvas) {
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    const tau = Math.PI * 2
-    const scale = canvas.width / 288
-    ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2)
-    const light = lightField()
-    // A golden-angle spiral keeps the points evenly spaced without rigid rings.
-    const dots = Array.from({length: 640}, (_, i) => {
-      const t = (i + .5) / 640
-      return {
-        angle: i * Math.PI * (3 - Math.sqrt(5)),
-        r: Math.sqrt(40 ** 2 + t * (121 ** 2 - 40 ** 2)),
-        fade: Math.sin(Math.PI * t) ** .5,
-        weight: .86 + .14 * Math.cos(i * 371)
-      }
-    })
-    function paint(now) {
-      const phase = now / 1000 * tau / 9.2
-      ctx.clearRect(-144, -144, 288, 288)
-      ctx.globalAlpha = 1
-      ctx.drawImage(light(phase), -144, -144, 288, 288)
-      ctx.fillStyle = '#fff'
-      for (const dot of dots) {
-        const a = dot.angle + phase * .14
-        const wave = Math.sin(a * 3 - phase + dot.r * .043)
-        const lightness = .5 + .5 * Math.cos(2 * a - phase - dot.r * .05)
-        const r = dot.r + wave * 6 * dot.fade
-        const x = r * Math.cos(a)
-        const y = (.85 * r + 6) * Math.sin(a)
-        const radius = (.76 + .97 * lightness) * dot.weight * (.65 + .48 * dot.fade)
-        ctx.globalAlpha = dot.fade * (.54 + .46 * lightness)
-        ctx.beginPath()
-        ctx.arc(x, y, radius, 0, tau)
-        ctx.fill()
-      }
-      if (!reduced.matches && canvas.isConnected) haloFrame = requestAnimationFrame(paint)
-    }
-    paint(document.timeline.currentTime || 0)
-  }
-
-
   function revealSearch(scene, travelling) {
     const start = travelling ? 820 : 155
     if (!travelling) entrance(scene.querySelector('.traveller'), 0, 10, 620, .74)
@@ -182,14 +96,6 @@ const screenMotion = (() => {
       slot.append(sphere)
       layer.remove()
     }
-    const halo = sphere.querySelector('.halo')
-    // Animate the dots' arrival separately from the continuous breathing loop.
-    halo.animate(down ? [
-      {opacity: 0, transform: 'scale(.38)', offset: 0},
-      {opacity: 0, transform: 'scale(.48)', offset: .29},
-      {opacity: 1, transform: 'scale(1.03)', offset: .88},
-      {opacity: 1, transform: 'scale(1)'}
-    ] : [{opacity:.95}, {opacity:0}], {duration: down ? 990 : 310, easing:'ease-in-out'})
   }
 
   function leave(scene, down) {
@@ -206,7 +112,6 @@ const screenMotion = (() => {
   }
 
   function show(phone, app, screen, content) {
-    cancelAnimationFrame(haloFrame)
     const previous = phone.dataset.screen
     const old = app.querySelector('.scene:not([inert])')
     const animated = screen === 'home' || screen === 'search'
@@ -225,7 +130,6 @@ const screenMotion = (() => {
     phone.dataset.screen = screen
     if (!animated || reduced.matches) {
       app.innerHTML = content
-      if (screen === 'search') drawHalo(app.querySelector('.halo canvas'))
       return
     }
     const scene = document.createElement('div')
@@ -246,10 +150,8 @@ const screenMotion = (() => {
     } else {
       app.replaceChildren(scene)
     }
-    if (down) {
-      drawHalo(scene.querySelector('.halo canvas'))
-      revealSearch(scene, !!start?.width)
-    } else welcome(scene, !!previous)
+    if (down) revealSearch(scene, !!start?.width)
+    else welcome(scene, !!previous)
   }
 
   return {show}
