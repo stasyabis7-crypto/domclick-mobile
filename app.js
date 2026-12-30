@@ -97,7 +97,7 @@ function home() {
     <button class="glass services" data-action="services">${icon('menu')}Все сервисы</button>
     ${button('profile','Профиль Насти', photo('profile') + photo('portrait'), 'profile')}
   </header>
-  <section class="greeting">
+  <section class="greeting ${saved.length ? 'has-saved' : ''}">
     <button class="city" data-action="city">${icon('pin')}Нижний Новгород${icon('down')}</button>
     <h1>Доброе утро, <br>Настя!</h1>
   </section>
@@ -201,7 +201,7 @@ function detail() {
   const favorite = saved.includes(state.id)
   return `<div class="interior">${photo(state.id)}</div>${header()}
     <section class="dock">
-      <button class="glass panel listing" data-action="expand">
+      <button class="glass panel listing ${state.id}" data-action="expand">
         <span class="amount">${flat.price} млн ₽</span>${icon('expand')}
         <strong>${flat.address}</strong>
         <span class="tags"><span>${flat.title}</span></span>
