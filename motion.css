@@ -194,7 +194,6 @@
   .pending:is(.glass,.profile) { background: transparent; box-shadow: none; }
   .pending.listing::before, .pending.listing::after { visibility: hidden; }
   .outline .skeleton { opacity: .55; }
-  .profile .skeleton::after, .outline .skeleton::after, .interior .skeleton::after { display: none; }
   .interior .skeleton::before { display: none; }
   .interior .skeleton { opacity: .28; }
   .interior img { transition: filter .65s ease-out, transform .75s ease-out; }
@@ -211,8 +210,6 @@
     pointer-events: none;
   }
   .skeleton {
-    display: grid;
-    place-items: center;
     box-shadow: inset 0 0 0 1px #ffffff75, inset 0 0 28px #ffffff45;
     background: linear-gradient(158deg,#ffffff9c, #ffffff24 62%, #efffff40);
     animation: glass-pulse 1.18s var(--start) ease-in-out infinite;
@@ -249,15 +246,11 @@
     border-radius: 12px;
   }
   .skeleton .stats > span::after { margin-top: 7px; height: 9px; width: 70%; background: #fff7; }
-  .tile .skeleton::after, .panel .skeleton::after { right: 15%; }
-  .panel .skeleton::after { top: 21%; }
-  .skeleton::before, .skeleton::after {
+  /* Two narrow highlights travel along opposite edges of the glass. */
+  .skeleton::before {
     content: "";
     position: absolute;
     border-radius: inherit;
-  }
-  /* Two narrow highlights travel along opposite edges of the glass. */
-  .skeleton::before {
     inset: 0;
     padding: 2px;
     background: conic-gradient(from var(--angle), transparent 8%, white 24%, transparent 31% 58%, white 74%, transparent 81%);
@@ -265,15 +258,6 @@
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     animation: rim 1.55s var(--start) linear infinite;
-  }
-  .skeleton::after {
-    width: 18px;
-    height: 18px;
-    border: 2px solid #ffffff3d;
-    border-top-color: white;
-    border-right-color: #ffffffca;
-    border-radius: 50%;
-    animation: revolve .95s linear infinite;
   }
   .skeleton .gleam, .develop::after {
     position: absolute;
