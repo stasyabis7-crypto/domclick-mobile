@@ -138,7 +138,10 @@ function tile(title, subtitle, name, action) {
 
 function home() {
   return `<header>
-    <div class="glass services">${icon('menu')}Все сервисы</div>
+    <div class="glass services">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 18H4M20 12H4M20 6H4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>Все сервисы</div>
     <div class="profile"><img src="assets/portrait.png" alt="Настя"></div>
   </header>
   <section class="greeting ${saved.length ? 'has-saved' : ''}">
