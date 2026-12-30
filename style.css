@@ -129,13 +129,14 @@ header .round { width: 48px; height: 48px; }
 .pearl {
   position: relative; display: block; overflow: hidden; flex: none;
   width: var(--size, 52px); aspect-ratio: 1;
-  border-radius: 50%; background: linear-gradient(white,#c6c7d9);
+  border-radius: 50%; background: linear-gradient(155deg, #fff 12%, #e8f7f6 42%, #9dcac7 100%);
   box-shadow: 0 0 calc(var(--size, 52px) * .25) #fffffff2;
 }
 .pearl img { position: absolute; }
 .pearl img:first-child { left: -34%; top: -23%; width: 122%; }
-.pearl img:nth-child(2) { left: 21%; top: 60%; width: 110%; }
-.pearl img:nth-child(3) { left: -40%; top: 25.5%; width: 106%; }
+/* Recolor the Figma reflections without changing their alpha masks. */
+.pearl img:nth-child(2) { filter: hue-rotate(-138deg) saturate(1.45); left: 21%; top: 60%; width: 110%; }
+.pearl img:nth-child(3) { filter: hue-rotate(-18deg) saturate(.8); left: -40%; top: 25.5%; width: 106%; }
 .pearl img:last-child { left: -20.5%; top: -17.5%; width: 93%; }
 .tile { position: relative; overflow: hidden; height: 83px; padding-left: var(--pad); text-align: left; }
 .tile-photo { position: absolute; right: 1px; top: 1px; bottom: 1px; width: min(179px, 46cqw); overflow: hidden; border-radius: 0 41px 41px 0; }
@@ -264,7 +265,7 @@ dialog h2 { margin-bottom: 12px; }
   .difference { margin-top: 20px; }
   .split { height: calc(100% - var(--photo) - 101px - var(--gap)); }
   .intro { top: min(32cqh, 100cqh - 438px); }
-  .intro .orb { top: -64px; }
+  .intro .orb { top: -75px; }
   .tile { height: 74px; }
   .greeting { top: min(30cqh, 100cqh - 480px); }
   .greeting.has-saved { top: min(30cqh, 100cqh - 511px); }
@@ -272,7 +273,7 @@ dialog h2 { margin-bottom: 12px; }
 }
 @container (max-height: 690px) {
   .intro { top: 31cqh; }
-  .intro .orb { top: -52px; --size: 58px; }
+  .intro .orb { top: -62px; --size: 58px; }
   .tile { height: 64px; }
   .greeting { top: min(29cqh, 100cqh - 430px); }
   .greeting.has-saved { top: min(29cqh, 100cqh - 464px); }
@@ -288,8 +289,7 @@ dialog h2 { margin-bottom: 12px; }
 @container (max-height: 620px) {
   .intro { top: 30cqh; }
   .intro p { font-size: 14px; line-height: 17px; }
-  .intro .orb { --size: 44px; top: -36px; }
-  .intro .orb > img { transform: scale(.65); }
+  .intro .orb { --size: 44px; top: -48px; }
   .tile { height: 56px; }
   .greeting.has-saved { top: min(29cqh, 100cqh - 428px); }
   .greeting h1 { font-size: 27px; line-height: 29px; }
