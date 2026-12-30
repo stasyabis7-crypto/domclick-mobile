@@ -10,12 +10,12 @@ const screenMotion = (() => {
 
   const examples = ['Двушка до 18 млн ₽', 'Квартира у парка', 'До метро 10 минут', 'Студия в центре']
 
-  function cycleHints(scene, delay, prefilled = false) {
+  function cycleHints(scene, delay) {
     const input = scene.querySelector('input')
     const hint = scene.querySelector('.hint')
     let index = input ? 1 : 0
-    let length = prefilled ? examples[index].length : 0
-    let erasing = prefilled
+    let length = 0
+    let erasing = false
     let timer
     function display(value) {
       // Keep the input empty, so the microphone stays available until real input.
@@ -49,8 +49,31 @@ const screenMotion = (() => {
       erasing = false
       timer = setTimeout(step, 280)
     })
-    display(examples[index].slice(0, length))
+    display('')
     timer = setTimeout(step, delay)
+  }
+
+  // Reserve the full line widths so that the text doesn't re-center on every letter.
+  function typeGreeting(heading) {
+    const letters = []
+    let delay = 260
+    for (const line of [...heading.childNodes]) {
+      if (line.nodeType !== Node.TEXT_NODE) continue
+      const row = document.createElement('span')
+      for (const char of line.textContent.trimEnd()) {
+        const letter = document.createElement('span')
+        letter.textContent = char
+        row.append(letter)
+        letters.push({letter, delay})
+        delay += char === ' ' ? 32 : 46
+      }
+      line.replaceWith(row)
+      delay += 105
+    }
+    for (const {letter, delay} of letters) {
+      letter.animate([{opacity: 0}, {opacity: 1}],
+        {delay, duration: 105, easing: 'ease-out', fill: 'backwards'})
+    }
   }
 
   // Run the same reveal for cached photos and for photos that needed a placeholder.
@@ -158,22 +181,23 @@ const screenMotion = (() => {
   }
 
   function welcome(scene, previous, exitingUp) {
-    if (!previous) return cycleHints(scene, 3550, true)
-    const start = exitingUp ? 30 : 300
+    const returning = !!previous
+    const start = returning && !exitingUp ? 300 : 30
     const headerStart = exitingUp ? 410 : start
-    const rise = exitingUp ? 36 : -32
+    const rise = returning && !exitingUp ? -32 : 36
     entrance(scene.querySelector('.services'), headerStart, -15)
     entrance(scene.querySelector('.profile'), headerStart + 55, -15, 670, .92)
     entrance(scene.querySelector('.city'), start + 90, rise * .45)
     const h1 = scene.querySelector('h1')
     entrance(h1, start + 140, rise * .35, 630, 1)
+    if (!returning) typeGreeting(h1)
     scene.querySelectorAll('.widget, .tile').forEach((item, i) => {
       const delay = start + 185 + 65 * i
       entrance(item, delay, rise, 760, .972)
       revealContents(item, delay + 90)
     })
     // During the return the sphere lands on a fixed target.
-    entrance(scene.querySelector('.bar'), start + 290, 0, 660, 1)
+    entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
     cycleHints(scene, start + 340)
   }
 
