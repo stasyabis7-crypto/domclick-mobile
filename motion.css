@@ -142,6 +142,13 @@ header [data-action="back"] img { transform: translateX(-.5px); }
 }
 @keyframes glint { 50% { transform: rotate(46deg); opacity: .5; } }
 
+/* The blurred price and arrow also use the photo as a background. */
+.cover:not(.ready) { --apartment: none; }
+.cover:not(.ready), .loading-mini, :not(.cover) > .skeleton {
+  background: linear-gradient(158deg, #ffffff9c, #ffffff24 62%, #efffff40);
+}
+.cover:not(.ready) > img { visibility: hidden; }
+
 @media (prefers-reduced-motion: no-preference) {
   #phone[data-screen="results"] .sky {
     transition: transform 1s ease, filter 1s ease;
@@ -166,7 +173,6 @@ header [data-action="back"] img { transform: translateX(-.5px); }
     animation: sweep .89s .22s ease-in-out forwards;
   }
   .loading-mini, .skeleton {
-    background: linear-gradient(158deg,#ffffff9c, #ffffff24 62%, #efffff40);
     animation: glass-pulse 1.18s ease-in-out infinite;
   }
   .loading-mini { border-radius: 50%; }

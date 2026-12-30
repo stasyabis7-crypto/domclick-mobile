@@ -79,10 +79,38 @@ const screenMotion = (() => {
     }
   }
 
+  function addSkeleton(surface) {
+    const skeleton = document.createElement('span')
+    skeleton.className = 'skeleton'
+    skeleton.setAttribute('aria-hidden', 'true')
+    surface.prepend(skeleton)
+    return skeleton
+  }
+
+  // Each card swaps its placeholder for a complete frame, even on progressive downloads.
+  async function prepareCover(img, surface) {
+    const skeleton = img.complete ? null : addSkeleton(surface)
+    try {
+      await img.decode()
+    } catch {
+      // On failure keep the static glass background and the listing controls.
+      return
+    } finally {
+      skeleton?.remove()
+    }
+    if (!img.isConnected) return
+    surface.classList.add('ready')
+    if (!reduced.matches) revealPhoto(img, surface, !!skeleton)
+  }
+
   // Only a photo that is still loading needs a placeholder. Leave text and actions live.
   function watchPhotos(root) {
     for (const img of root.querySelectorAll('img[data-photo]')) {
       const surface = img.parentElement
+      if (surface.matches('.cover')) {
+        prepareCover(img, surface)
+        continue
+      }
       if (img.complete) {
         if (img.naturalWidth) revealPhoto(img, surface, false)
         continue
@@ -94,10 +122,7 @@ const screenMotion = (() => {
           img.classList.add('loading-mini')
           return
         }
-        const skeleton = document.createElement('span')
-        skeleton.className = 'skeleton'
-        skeleton.setAttribute('aria-hidden', 'true')
-        surface.prepend(skeleton)
+        addSkeleton(surface)
       }, 180)
       const finish = () => {
         clearTimeout(timer)
@@ -450,7 +475,7 @@ const screenMotion = (() => {
       const rect = !reduced.matches && screen === 'detail' && previous === 'results'
         ? old?.querySelector('.card.' + listing + ' .preview')?.getBoundingClientRect() : null
       app.innerHTML = screen === 'detail' ? content : `<div class="scene">${content}</div>`
-      if (!reduced.matches) watchPhotos(app)
+      if (!reduced.matches || screen === 'results') watchPhotos(app)
       if (!reduced.matches && screen === 'voice') {
         const mic = app.querySelector('[data-action="stop"]')
         dissolve(app, old)
