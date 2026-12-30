@@ -187,9 +187,22 @@
     stroke-linecap: round;
     stroke-width: 3;
     filter: drop-shadow(0 0 3px white) drop-shadow(0 0 6px white);
-    animation: send-light .68s ease-in-out 2;
+    animation: send-light .92s ease-in-out 2;
   }
-  .unfold .card[inert] { cursor: default; pointer-events: none; }
+  .unfold .card[inert], .pending { cursor: default; pointer-events: none; }
+  .pending > :not(.skeleton) { visibility: hidden; }
+  .pending:is(.glass,.profile) { background: transparent; box-shadow: none; }
+  .pending.listing::before, .pending.listing::after { visibility: hidden; }
+  .outline .skeleton { opacity: .55; }
+  .profile .skeleton::after, .outline .skeleton::after, .interior .skeleton::after { display: none; }
+  .interior .skeleton::before { display: none; }
+  .interior .skeleton { opacity: .28; }
+  .interior img { transition: filter .65s ease-out, transform .75s ease-out; }
+  .interior.pending img {
+    visibility: visible;
+    filter: blur(24px) brightness(.69);
+    transform: scale(1.18);
+  }
   .skeleton, .develop::after {
     position: absolute;
     inset: 0;
@@ -200,8 +213,44 @@
   .skeleton {
     display: grid;
     place-items: center;
-    box-shadow: inset 0 0 0 1px #ffffff52, inset 0 0 28px #ffffff45;
+    box-shadow: inset 0 0 0 1px #ffffff75, inset 0 0 28px #ffffff45;
+    background: linear-gradient(158deg,#ffffff9c, #ffffff24 62%, #efffff40);
+    animation: glass-pulse 1.18s var(--start) ease-in-out infinite;
   }
+  .skeleton-lines {
+    position: absolute;
+    left: var(--pad);
+    top: 50%;
+    width: 45%;
+    height: 13px;
+    margin-top: -16px;
+    background: #ffffffab;
+    border-radius: 12px;
+  }
+  .skeleton-lines::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 21px;
+    width: 61%;
+    height: 10px;
+    border-radius: inherit;
+    background: #ffffff80;
+  }
+  .panel .skeleton-lines { top: 25%; height: 17px; }
+  .panel .skeleton-lines::after { top: 26px; }
+  .skeleton .stats { bottom: 23px; }
+  .skeleton .stats > span::before, .skeleton .stats > span::after {
+    content: "";
+    display: block;
+    width: 53%;
+    height: 13px;
+    background: #fffa;
+    border-radius: 12px;
+  }
+  .skeleton .stats > span::after { margin-top: 7px; height: 9px; width: 70%; background: #fff7; }
+  .tile .skeleton::after, .panel .skeleton::after { right: 15%; }
+  .panel .skeleton::after { top: 21%; }
   .skeleton::before, .skeleton::after {
     content: "";
     position: absolute;
@@ -210,27 +259,29 @@
   /* Two narrow highlights travel along opposite edges of the glass. */
   .skeleton::before {
     inset: 0;
-    padding: 1.5px;
+    padding: 2px;
     background: conic-gradient(from var(--angle), transparent 8%, white 24%, transparent 31% 58%, white 74%, transparent 81%);
     -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: rim 1.85s linear infinite;
+    animation: rim 1.55s var(--start) linear infinite;
   }
   .skeleton::after {
     width: 18px;
     height: 18px;
-    border: 1.5px solid #ffffff54;
+    border: 2px solid #ffffff3d;
     border-top-color: white;
     border-right-color: #ffffffca;
     border-radius: 50%;
     animation: revolve .95s linear infinite;
   }
-  .skeleton, .develop::after {
-    background-image: linear-gradient(119deg,transparent 33%,#ffffff61 48%,transparent 64%),
-                      linear-gradient(158deg,#ffffff99, #ffffff38 59%, #efffff40);
-    background-size: 320% 100%, 100% 100%;
-    animation: sweep 1.75s ease-in-out infinite;
+  .skeleton .gleam, .develop::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image: linear-gradient(114deg,transparent 28%,#ffffff45 39%,#ffffffe0 48%,#ffffff66 53%,transparent 66%);
+    background-size: 300% 100%;
+    animation: sweep 1.08s var(--start, 0s) linear infinite backwards;
   }
   .develop::after {
     content: "";
@@ -245,9 +296,13 @@
   initial-value: 0deg;
 }
 @keyframes rim { to { --angle: 360deg; } }
+@keyframes glass-pulse {
+  0%,100% { background-color: transparent; }
+  50% { background-color: #ffffff47; }
+}
 @keyframes sweep {
-  from { background-position: 100% 0, 0 0; }
-  to { background-position: 0 0, 0 0; }
+  from { background-position: 107% 0; }
+  to { background-position: -7% 0; }
 }
 @keyframes connect { from { opacity: 0; scale: 1 0; } }
 @keyframes trace-x { from { opacity: 0; scale: .12 1; } }

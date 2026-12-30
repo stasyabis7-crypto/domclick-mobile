@@ -31,17 +31,67 @@ const screenMotion = (() => {
     }
   }
 
-  function welcome(scene, returning) {
+  function addSkeleton(surface, delay) {
+    const skeleton = document.createElement('span')
+    skeleton.className = 'skeleton'
+    skeleton.style.setProperty('--start', `${delay}ms`)
+    skeleton.setAttribute('aria-hidden', 'true')
+    if (surface.matches('.tile, .panel')) {
+      const lines = document.createElement('span')
+      lines.className = 'skeleton-lines'
+      skeleton.append(lines)
+    }
+    if (surface.matches('.panel')) {
+      const stats = document.createElement('span')
+      stats.className = 'stats'
+      for (let i = 0; i < 3; i++) stats.append(document.createElement('span'))
+      skeleton.append(stats)
+    }
+    const gleam = document.createElement('span')
+    gleam.className = 'gleam'
+    skeleton.append(gleam)
+    surface.append(skeleton)
+    return skeleton
+  }
+
+  // Keep the final layout in place while the images decode and the light passes.
+  async function fillSurface(surface, delay, duration = 1180) {
+    const skeleton = addSkeleton(surface, delay)
+    surface.classList.add('pending')
+    surface.inert = true
+    const images = [...surface.querySelectorAll('img')].filter(img => img.src.endsWith('.png'))
+    await Promise.all([
+      new Promise(resolve => setTimeout(resolve, delay + duration)),
+      ...images.map(img => img.decode().catch(() => {}))
+    ])
+    if (!surface.isConnected) return
+    surface.inert = false
+    surface.classList.remove('pending')
+    skeleton.animate([{opacity: 1}, {opacity: 0}], {duration: 360, fill: 'forwards'})
+      .onfinish = () => skeleton.remove()
+    if (surface.matches('.interior')) return // Full-screen photo refocuses via CSS.
+    for (const item of surface.children) {
+      if (item === skeleton) continue
+      item.animate([{opacity: 0, filter: 'blur(5px)'}, {}], {duration: 490, easing: ease})
+    }
+  }
+
+  function welcome(scene, previous) {
+    const returning = !!previous
     const start = returning ? 300 : 30
     const rise = returning ? -32 : 36
     entrance(scene.querySelector('.services'), start, -15)
     entrance(scene.querySelector('.profile'), start + 55, -15, 670, .92)
+    if (!returning) fillSurface(scene.querySelector('.profile'), start + 55, 900)
     entrance(scene.querySelector('.city'), start + 90, rise * .45)
     const h1 = scene.querySelector('h1')
     entrance(h1, start + 140, rise * .35, 630, 1)
     if (!returning) typeGreeting(h1)
-    scene.querySelectorAll('.widget, .tile').forEach((item, i) =>
-      entrance(item, start + 185 + 65 * i, rise, 760, .972))
+    scene.querySelectorAll('.widget, .tile').forEach((item, i) => {
+      const delay = start + 185 + 65 * i
+      entrance(item, delay, rise, 760, .972)
+      if (!returning || (previous === 'detail' && item.matches('.tile'))) fillSurface(item, delay)
+    })
     // During the return the sphere lands on a fixed target.
     entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
   }
@@ -56,8 +106,11 @@ const screenMotion = (() => {
     entrance(scene.querySelector('.intro p'), start + 70, 19)
     scene.querySelectorAll('header button').forEach((item, i) =>
       entrance(item, start + 95 + 35 * i, -11, 550, .94))
-    scene.querySelectorAll('.tile').forEach((item, i) =>
-      entrance(item, start + 145 + 72 * i, 34, 690, .978))
+    scene.querySelectorAll('.tile').forEach((item, i) => {
+      const delay = start + 145 + 88 * i
+      entrance(item, delay, 34, 640, .978)
+      fillSurface(item, delay, 1120 + i * 65)
+    })
     entrance(scene.querySelector('input'), start + 365, 22)
     entrance(scene.querySelector('[data-action="voice"]'), start + 420, 20, 620, .82)
   }
@@ -144,24 +197,15 @@ const screenMotion = (() => {
       const preview = card.querySelector('.preview')
       const cover = card.querySelector('.cover')
       const caption = card.querySelector('.caption')
-      const skeleton = document.createElement('span')
-      skeleton.className = 'skeleton'
-      skeleton.setAttribute('aria-hidden', 'true')
-      preview.prepend(skeleton)
       card.inert = true
-      cover.style.visibility = caption.style.visibility = 'hidden'
-      entrance(preview, 180 + i * 65, 12, 540, .93)
-      const photo = cover.querySelector('img')
-      await Promise.all([
-        photo.decode().catch(() => {}), // A missing asset must not block navigation.
-        new Promise(resolve => setTimeout(resolve, 1150 + i * 210))
-      ])
+      caption.style.visibility = 'hidden'
+      const delay = 180 + i * 80
+      entrance(preview, delay, 12, 540, .93)
+      await fillSurface(preview, delay, 1650 + i * 180)
       if (!card.isConnected) return
       card.inert = false
-      cover.style.visibility = caption.style.visibility = ''
+      caption.style.visibility = ''
       preview.classList.add('develop')
-      skeleton.animate([{opacity: 1}, {opacity: 0}], {duration: 350}).onfinish = () => skeleton.remove()
-      entrance(cover, 0, 0, 530, .97)
       entrance(caption, 125, 8, 470, 1)
       entrance(cover.querySelector('.price'), 190, 6, 420, .96)
       entrance(cover.querySelector('.arrow'), 225, 0, 420, .82)
@@ -195,6 +239,7 @@ const screenMotion = (() => {
     if (!animated || reduced.matches) {
       app.innerHTML = content
       if (!reduced.matches && screen === 'loading') {
+        addSkeleton(app.querySelector('.outline'), 320)
         if (previous === 'search' && old) {
           old.inert = true
           old.querySelector('header').remove()
@@ -207,6 +252,10 @@ const screenMotion = (() => {
         entrance(app.querySelector('.loading'), 310, 9, 520, 1)
       }
       if (!reduced.matches && screen === 'results' && previous === 'loading') revealResults(app)
+      if (!reduced.matches && screen === 'detail') {
+        fillSurface(app.querySelector('.interior'), 0, 1040)
+        fillSurface(app.querySelector('.listing'), 130)
+      }
       return
     }
     const scene = document.createElement('div')
@@ -228,7 +277,7 @@ const screenMotion = (() => {
       app.replaceChildren(scene)
     }
     if (down) revealSearch(scene, !!start?.width)
-    else welcome(scene, !!previous)
+    else welcome(scene, previous)
   }
 
   return {show, runProgress}
