@@ -290,6 +290,7 @@ let swipe
 let dragged = false
 
 function cancelSwipe() {
+  swipe?.slide?.cancel()
   if (swipe?.surface) {
     swipe.surface.classList.remove('pulling')
     swipe.surface.style.removeProperty('--pull')
@@ -300,14 +301,15 @@ function cancelSwipe() {
 app.addEventListener('pointerdown', event => {
   dragged = false
   cancelSwipe()
-  if (dialog.open || !event.isPrimary || event.button !== 0 || event.target.closest('input')) return
+  const scene = app.querySelector('.scene:not([inert])')
+  if (!scene || dialog.open || !event.isPrimary || event.button !== 0 || event.target.closest('input')) return
   if (window.visualViewport?.scale > 1) return
   const notice = event.target.closest('.save-notice')
   swipe = {
     notice,
     id: event.pointerId, x: event.clientX, y: event.clientY,
     direction: state.screen === 'home' ? -1 : state.screen === 'detail' ? 0 : 1,
-    surface: notice || app.querySelector('.scene:not([inert])')
+    surface: notice || scene
   }
 })
 
@@ -327,8 +329,12 @@ app.addEventListener('pointermove', event => {
     app.setPointerCapture(event.pointerId)
     if (dy * swipe.direction <= dx) return cancelSwipe()
     swipe.surface?.classList.add('pulling')
+    if (!swipe.notice && swipe.surface?.classList.contains('detail-scene')) {
+      swipe.slide = screenMotion.beginHomeSlide(swipe.surface, swipe.direction, home())
+    }
   }
   const delta = Math.max(0, dy * swipe.direction - 10)
+  if (swipe.slide) return swipe.slide.move(delta)
   const pull = swipe.notice ? -delta : swipe.direction * 72 * Math.tanh(delta / 100)
   swipe.surface?.style.setProperty('--pull', `${pull}px`)
 })
@@ -403,7 +409,7 @@ function render() {
   cancelSwipe()
   if (dialog.open) dialog.close()
   const content = ({home, search: searchView, voice, results, detail})[state.screen]()
-  screenMotion.show(phone, app, state.screen, content)
+  screenMotion.show(phone, app, state.screen, content, state.id)
   // Fetch the next screen's photos before the user reaches the cards.
   const next = state.screen === 'home' ? ['budget', 'center', 'metro']
     : state.screen === 'search' ? ['park','river'] : []

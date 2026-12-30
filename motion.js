@@ -80,7 +80,7 @@ const screenMotion = (() => {
   function revealPhoto(img, surface, wasLoading) {
     if (surface.matches('.interior')) {
       img.animate([
-        {filter: 'blur(24px) brightness(.69)', transform: 'scale(1.18)'},
+        {filter: 'blur(13px) brightness(.93)', transform: 'scale(1.18)'},
         {filter: 'blur(0px) brightness(1)', transform: 'scale(1)'}
       ], {duration: 820, easing: 'ease-out'})
     } else if (surface.matches('.cover')) {
@@ -171,13 +171,13 @@ const screenMotion = (() => {
     })
   }
 
-  function revealListing(scene) {
-    entrance(scene.querySelector('.listing'), 0, 32, 760, .965)
-    revealContents(scene.querySelector('.listing'), 70)
+  function revealListing(scene, delay) {
+    entrance(scene.querySelector('.listing'), delay, 32, 760, .965)
+    revealContents(scene.querySelector('.listing'), delay + 70)
     scene.querySelectorAll('header button').forEach((button, i) =>
-      entrance(button, i * 55, -12, 560, .92))
-    entrance(scene.querySelector('.bar .white'), 205, 23, 620, .97)
-    entrance(scene.querySelector('[data-action="save"]'), 275, 20, 550, .85)
+      entrance(button, (delay ? delay + 112 : 0) + i * 55, -12, 560, .92))
+    entrance(scene.querySelector('.bar .white'), delay + 205, 23, 620, .97)
+    entrance(scene.querySelector('[data-action="save"]'), delay + 275, 20, 550, .85)
   }
 
   function welcome(scene, previous, exitingUp) {
@@ -290,10 +290,163 @@ const screenMotion = (() => {
     footer.forEach((item, i) => entrance(item, 480 + i * 85, 13, 520, .99))
   }
 
-  function show(phone, app, screen, content) {
+  // The screen and the orb have separate coordinate systems. Measure both
+  // slots before scrolling, then carry the orb on its own layer above the pages.
+  function liftOrb(detail, home) {
+    const source = detail.querySelector('.assistant .orb-slot')
+    const target = home.querySelector('.field .orb-slot')
+    const from = source.getBoundingClientRect()
+    const to = target.getBoundingClientRect()
+    const bounds = home.getBoundingClientRect()
+    const layer = document.createElement('span')
+    layer.className = 'orb-slot assistant'
+    Object.assign(layer.style, {
+      position: 'absolute', zIndex: 3,
+      left: to.left - bounds.left + 'px', top: to.top - bounds.top + 'px'
+    })
+    layer.style.setProperty('--size', to.width + 'px')
+    layer.style.setProperty('--phase', `-${document.timeline.currentTime || 0}ms`)
+    const orb = source.querySelector('.traveller')
+    layer.append(orb)
+    target.style.visibility = 'hidden'
+    home.after(layer)
+    const dx = from.left - to.left + (from.width - to.width) / 2
+    const dy = from.top - to.top + (from.height - to.height) / 2
+    const ratio = from.width / to.width
+    function pose(t) {
+      const arc = Math.sin(t * Math.PI)
+      const x = dx * (1 - t) - arc * bounds.width * .074
+      const y = dy * (1 - t) * (1 + .58 * t)
+      const size = ratio + (1 - ratio) * t + .19 * arc
+      return `translate3d(${x}px,${y}px,0) scale(${size}) rotate(${-360 * t}deg)`
+    }
+    let progress = 0
+    return {
+      move(fraction) {
+        progress = fraction * .42
+        layer.style.transform = pose(progress)
+      },
+      cancel() {
+        source.append(orb)
+        layer.remove()
+      },
+      land(duration) {
+        const path = Array.from({length: 61}, (_, i) => ({
+          transform: pose(progress + (1 - progress) * i / 60)
+        }))
+        layer.animate(path, {duration: duration + 285, easing: 'cubic-bezier(.33,.09,.32,1)'}).onfinish = () => {
+          target.style.visibility = ''
+          layer.remove()
+        }
+      }
+    }
+  }
+
+  // Keep the two pages edge-to-edge while dragging and during the glide.
+  let homeSlide
+  function beginHomeSlide(detail, direction, content) {
+    if (reduced.matches) return
+    const home = document.createElement('div')
+    home.className = 'scene pulling'
+    home.inert = true
+    home.innerHTML = content
+    home.querySelector('.hint').textContent = ''
+    home.style.setProperty('--phase', `-${document.timeline.currentTime || 0}ms`)
+    detail.after(home)
+    watchPhotos(home)
+    const orb = liftOrb(detail, home)
+    const height = detail.offsetHeight
+    let distance = 0
+    let speed = 0
+    let last = performance.now()
+
+    function move(delta) {
+      const now = performance.now()
+      const next = Math.min(delta, height)
+      const dt = now - last
+      if (dt > 0) {
+        const weight = 1 - Math.exp(-dt / 32)
+        speed += weight * ((next - distance) / dt - speed)
+      }
+      last = now
+      distance = next
+      orb.move(distance / height)
+      detail.style.setProperty('--pull', direction * distance + 'px')
+      home.style.setProperty('--pull', direction * (distance - height) + 'px')
+    }
+
+    function finish() {
+      const remaining = height - distance
+      const velocity = Math.max(0, speed) * Math.exp(-Math.max(0, performance.now() - last - 24) / 40)
+      const duration = Math.max(280, Math.min(880, 940 * (remaining / height) ** .55, 2.2 * remaining / Math.max(.1, velocity)))
+      // The first tangent matches the release speed. The last is flat at rest.
+      const slope = Math.min(.72, .31 * velocity * duration / Math.max(1, remaining))
+      const timing = {duration, easing: `cubic-bezier(.31,${slope},.32,1)`}
+      orb.land(duration)
+      detail.inert = true
+      const shift = y => ({translate: '0 ' + y + 'px'})
+      detail.animate([shift(direction * distance), shift(direction * height)], timing)
+        .onfinish = () => detail.remove()
+      home.style.removeProperty('--pull')
+      home.animate([shift(-direction * remaining), shift(0)], timing).onfinish = () => {
+        home.classList.remove('pulling')
+        home.inert = false
+        cycleHints(home, 100)
+      }
+    }
+
+    homeSlide = {
+      detail, move, finish,
+      cancel() {
+        orb.cancel()
+        home.remove()
+        homeSlide = null
+      }
+    }
+    return homeSlide
+  }
+
+  function dissolve(app, old, keepHeader = false) {
+    if (!old) return
+    old.inert = true
+    if (!keepHeader) old.querySelector('header')?.remove()
+    app.prepend(old)
+    old.animate([
+      {opacity: 1}, {opacity: 0, transform: 'translateY(-14px) scale(.98)'}
+    ], {duration: keepHeader ? 360 : 215, easing: 'ease-out', fill: 'forwards'}).onfinish = () => old.remove()
+  }
+
+  // Expand the chosen preview into the full-bleed photo.
+  function openPhoto(app, old, scene, rect) {
+    const box = app.getBoundingClientRect()
+    const inset = [rect.top - box.top, box.right - rect.right, box.bottom - rect.bottom, rect.left - box.left]
+    old.inert = true
+    old.querySelector('.results-grid').classList.remove('unfold')
+    app.prepend(old)
+    const timing = {duration: 665, easing: glide}
+    old.animate([{opacity: 1}, {opacity: 0, transform: 'scale(.965)'}], timing)
+      .onfinish = () => old.remove()
+    scene.animate([
+      {clipPath: `inset(${inset.join('px ')}px round 42px)`, opacity: 0},
+      {opacity: 1, offset: .23},
+      {clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1}
+    ], timing)
+  }
+
+  function show(phone, app, screen, content, listing) {
     const previous = phone.dataset.screen
     const phase = `-${document.timeline.currentTime || 0}ms`
     const old = app.querySelector('.scene:not([inert])')
+    if (homeSlide) {
+      const slide = homeSlide
+      homeSlide = null
+      if (screen === 'home' && old === slide.detail && !reduced.matches) {
+        phone.dataset.screen = screen
+        slide.finish()
+        return
+      }
+      slide.cancel()
+    }
     const animated = screen === 'home' || screen === 'search'
     const transition = animated && old && previous !== screen && !reduced.matches
     const source = transition && old.querySelector('.traveller')
@@ -309,30 +462,32 @@ const screenMotion = (() => {
     }
     phone.dataset.screen = screen
     if (!animated || reduced.matches) {
+      const rect = !reduced.matches && screen === 'detail' && previous === 'results'
+        ? old?.querySelector('.card.' + listing + ' .preview')?.getBoundingClientRect() : null
       app.innerHTML = screen === 'detail' ? content : `<div class="scene">${content}</div>`
       if (!reduced.matches) watchPhotos(app)
       if (!reduced.matches && screen === 'voice') {
         const mic = app.querySelector('[data-action="stop"]')
-        entrance(app.querySelector('.listening h1'), 40, 14, 540)
+        dissolve(app, old)
+        entrance(mic, 110, 0, 285, .87)
+        entrance(app.querySelector('.listening h1'), 205, 14, 540)
         const beats = typeTranscript(app.querySelector('.listening p'))
         playWaves(app, mic, beats, reduced)
       }
       if (!reduced.matches && screen === 'results' && (previous === 'search' || previous === 'voice')) {
-        if (old) {
-          old.inert = true
-          old.querySelector('header').remove()
-          app.prepend(old)
-          old.animate([
-            {opacity: 1}, {opacity: 0, transform: 'translateY(16px)', filter: 'blur(6px)'}
-          ], {duration: 230, easing: 'ease-out', fill: 'forwards'}).onfinish = () => old.remove()
-        }
+        dissolve(app, old)
         entrance(app.querySelector('.query'), 90, 14, 490, .97)
         revealResults(app)
       }
       if (!reduced.matches && screen === 'detail') {
         const scene = app.querySelector('.detail-scene')
         scene.style.setProperty('--phase', phase)
-        revealListing(scene)
+        if (rect) openPhoto(app, old, scene, rect)
+        revealListing(scene, rect ? 255 : 0)
+      }
+      if (!reduced.matches && previous === 'detail' && screen === 'results') {
+        dissolve(app, old, true)
+        entrance(app.querySelector('.results-grid'), 0, 14, 460)
       }
       return
     }
@@ -424,5 +579,5 @@ const screenMotion = (() => {
     ], timing).onfinish = done
   }
 
-  return {show, bounceHeart, pressMicrophone, get pressDuration() { return reduced.matches ? 0 : pressDuration }}
+  return {show, beginHomeSlide, bounceHeart, pressMicrophone, get pressDuration() { return reduced.matches ? 0 : pressDuration }}
 })()
