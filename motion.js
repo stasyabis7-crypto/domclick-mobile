@@ -46,64 +46,85 @@ const screenMotion = (() => {
     entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
   }
 
-  // Paint the light, reflection and contact shadow once for all the beads.
-  function makeBead() {
-    const bead = document.createElement('canvas')
-    bead.width = bead.height = 64
-    const ctx = bead.getContext('2d')
-    const fill = ctx.createRadialGradient(22, 16, 1, 26, 20, 34)
-    fill.addColorStop(0, '#ffffff')
-    fill.addColorStop(.36, '#f9ffff')
-    fill.addColorStop(.64, '#e2fbf6')
-    fill.addColorStop(.9, '#91cfcf')
-    fill.addColorStop(1, '#d8f9f4')
-    ctx.fillStyle = fill
-    ctx.shadowColor = 'rgba(52, 146, 143, .26)'
-    ctx.shadowBlur = 6
-    ctx.shadowOffsetY = 4
-    ctx.beginPath()
-    ctx.arc(31, 29, 23, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.shadowColor = 'transparent'
-    ctx.fillStyle = 'white'
-    ctx.beginPath()
-    ctx.ellipse(22, 16, 9, 5, -.6, 0, Math.PI * 2)
-    ctx.fill()
-    return bead
+  // A low-resolution light field is scaled smoothly behind the sharp particles.
+  // Bend the blue/mint boundary around the sphere and concentrate light along
+  // the curve. The outer falloff blends it into the existing page gradient.
+  function lightField() {
+    const canvas = document.createElement('canvas')
+    const side = canvas.width = canvas.height = 156
+    const ctx = canvas.getContext('2d')
+    const pixels = ctx.createImageData(side, side)
+    const field = []
+    for (let y = 0; y < side; y++) {
+      for (let x = 0; x < side; x++) {
+        const u = (x + .5) / side * 2 - 1
+        const v = (y + .5) / side * 2 - 1
+        const r = Math.hypot(u, v)
+        if (r > 1 || r < .23) continue
+        const a = Math.atan2(v, u)
+        field.push({
+          index: (side * y + x) * 4, u, v, r,
+          fade: Math.min(1, (1 - r) * 1.9) ** 2,
+          bend: Math.sin(2 * a + r * 3), turn: Math.cos(2 * a + r * 3)
+        })
+      }
+    }
+    return phase => {
+      const sin = Math.sin(phase), cos = Math.cos(phase)
+      for (const p of field) {
+        const swell = p.bend * cos + p.turn * sin
+        const d = p.r + .065 * swell + .045 * p.u * sin
+        const arc = (d - .44) * 10
+        const glow = 1 / (1 + arc * arc)
+        const deflection = (.35 + .14 * cos) * (.7 - d) / p.r
+        const mint = Math.min(1, Math.max(0, .5 + p.u - p.v * .55 + deflection * swell))
+        const i = p.index
+        pixels.data[i] = 116 + 9 * mint + 118 * glow
+        pixels.data[i+1] = 201 + 40 * mint + 40 * glow
+        pixels.data[i+2] = 246 - 52 * mint + 42 * glow
+        pixels.data[i+3] = 160 * p.fade
+      }
+      ctx.putImageData(pixels, 0, 0)
+      return canvas
+    }
   }
 
-  // One unit equals one CSS pixel when the central pearl is 72px across.
   let haloFrame
   function drawHalo(canvas) {
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const bead = makeBead()
     const tau = Math.PI * 2
-    const rows = 11
-    const count = 59
     const scale = canvas.width / 288
     ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2)
-
+    const light = lightField()
+    // A golden-angle spiral keeps the points evenly spaced without rigid rings.
+    const dots = Array.from({length: 640}, (_, i) => {
+      const t = (i + .5) / 640
+      return {
+        angle: i * Math.PI * (3 - Math.sqrt(5)),
+        r: Math.sqrt(40 ** 2 + t * (121 ** 2 - 40 ** 2)),
+        fade: Math.sin(Math.PI * t) ** .5,
+        weight: .86 + .14 * Math.cos(i * 371)
+      }
+    })
     function paint(now) {
-      const time = now / 1000
-      const phase = time * tau / 4.6
+      const phase = now / 1000 * tau / 9.2
       ctx.clearRect(-144, -144, 288, 288)
-      for (let row = 0; row < rows; row++) {
-        const age = (row / rows + time / 6.8) % 1
-        const visibility = Math.sin(Math.PI * age) ** .62
-        for (let i = 0; i < count; i++) {
-          const angle = tau * i / count + row * .043 + age * .25 + time * .095
-          const crest = Math.sin(3 * angle - phase - age * 4)
-          const ripple = Math.cos(2 * angle + phase - age * 2)
-          const depth = .5 + .5 * Math.sin(2 * angle - phase - age * 5)
-          const wave = (crest * 6 + ripple * 4) * visibility
-          const x = (41 + age * 86 + wave) * Math.cos(angle)
-          const y = (41 + age * 66 + wave) * Math.sin(angle)
-          // Bright foreground beads move farther and catch more light.
-          const size = (3.3 + 4.8 * depth ** 2 + .7 * crest) * (.55 + .45 * visibility)
-          ctx.globalAlpha = visibility * (.58 + .42 * depth)
-          ctx.drawImage(bead, x - size / 2, y - size / 2, size, size)
-        }
+      ctx.globalAlpha = 1
+      ctx.drawImage(light(phase), -144, -144, 288, 288)
+      ctx.fillStyle = '#fff'
+      for (const dot of dots) {
+        const a = dot.angle + phase * .14
+        const wave = Math.sin(a * 3 - phase + dot.r * .043)
+        const lightness = .5 + .5 * Math.cos(2 * a - phase - dot.r * .05)
+        const r = dot.r + wave * 6 * dot.fade
+        const x = r * Math.cos(a)
+        const y = (.85 * r + 6) * Math.sin(a)
+        const radius = (.76 + .97 * lightness) * dot.weight * (.65 + .48 * dot.fade)
+        ctx.globalAlpha = dot.fade * (.54 + .46 * lightness)
+        ctx.beginPath()
+        ctx.arc(x, y, radius, 0, tau)
+        ctx.fill()
       }
       if (!reduced.matches && canvas.isConnected) haloFrame = requestAnimationFrame(paint)
     }
