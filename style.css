@@ -216,7 +216,7 @@ input:placeholder-shown ~ .send, input:not(:placeholder-shown) + button { displa
 .interior { background: #0d111a; }
 .interior img { opacity: .92; }
 .assistant { --size: 48px; }
-.listing { gap: 4px; height: 196px; }
+.listing { height: 196px; }
 .park { --apartment: url("assets/park.png"); }
 .river { --apartment: url("assets/river.png"); }
 /* Keep the translucent layers readable on WebKit without hardware backdrop blur. */
@@ -253,7 +253,7 @@ input:placeholder-shown ~ .send, input:not(:placeholder-shown) + button { displa
 }
 .listing > img { position: absolute; right: 20px; top: 28px; }
 .amount { font-size: 31px; line-height: 36px; height: 37px; font-weight: 600; letter-spacing: -.05em; }
-.listing .tags { margin: 0; }
+.listing .amount { margin-bottom: 4px; }
 .listing + .bar .white { display: grid; place-items: center; font-weight: 600; border-radius: 60px; }
 dialog { width: min(94%, 378px); padding: 24px 12px 12px; border: none; border-radius: 36px; background: #e4f4f4; text-align: center; }
 dialog::backdrop { background: #17244140; }

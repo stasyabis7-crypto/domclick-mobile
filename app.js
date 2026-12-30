@@ -45,7 +45,10 @@ function toggleSaved() {
   save.setAttribute('aria-label', removing ? 'В избранное' : 'Убрать из избранного')
   save.innerHTML = icon(removing ? 'heart' : 'heart-filled')
   app.querySelector('.save-notice')?.remove()
-  if (!removing) showSavedNotice()
+  if (!removing) {
+    screenMotion.bounceHeart(save)
+    showSavedNotice()
+  }
 }
 
 function showSavedNotice() {
@@ -297,14 +300,13 @@ function cancelSwipe() {
 app.addEventListener('pointerdown', event => {
   dragged = false
   cancelSwipe()
-  if (!['home', 'search', 'detail'].includes(state.screen)) return
   if (dialog.open || !event.isPrimary || event.button !== 0 || event.target.closest('input')) return
   if (window.visualViewport?.scale > 1) return
   const notice = event.target.closest('.save-notice')
   swipe = {
     notice,
     id: event.pointerId, x: event.clientX, y: event.clientY,
-    direction: state.screen === 'search' ? 1 : -1,
+    direction: state.screen === 'home' ? -1 : state.screen === 'detail' ? 0 : 1,
     surface: notice || app.querySelector('.scene:not([inert])')
   }
 })
@@ -312,30 +314,42 @@ app.addEventListener('pointerdown', event => {
 app.addEventListener('pointermove', event => {
   if (event.pointerId !== swipe?.id) return
   const dx = Math.abs(event.clientX - swipe.x)
-  const distance = (event.clientY - swipe.y) * swipe.direction
+  const dy = event.clientY - swipe.y
   if (!dragged) {
-    if (Math.hypot(dx, distance) < 10) return
+    if (Math.hypot(dx, dy) < 10) return
+    // The listing accepts both directions. Only an upward drag dismisses its notice.
+    if (!swipe.direction) swipe.direction = Math.sign(dy)
+    if (swipe.notice && swipe.direction > 0) {
+      swipe.notice = null
+      swipe.surface = app.querySelector('.detail-scene')
+    }
     dragged = true
     app.setPointerCapture(event.pointerId)
-    if (distance <= dx) return cancelSwipe()
+    if (dy * swipe.direction <= dx) return cancelSwipe()
     swipe.surface?.classList.add('pulling')
   }
-  const delta = Math.max(0, distance - 10)
+  const delta = Math.max(0, dy * swipe.direction - 10)
   const pull = swipe.notice ? -delta : swipe.direction * 72 * Math.tanh(delta / 100)
   swipe.surface?.style.setProperty('--pull', `${pull}px`)
 })
 
 app.addEventListener('pointerup', event => {
   if (event.pointerId !== swipe?.id) return
-  const distance = (event.clientY - swipe.y) * swipe.direction
+  const dy = event.clientY - swipe.y
+  const direction = swipe.direction || Math.sign(dy)
+  const distance = dy * direction
   const dx = Math.abs(event.clientX - swipe.x)
-  const { notice } = swipe
+  const notice = direction < 0 && swipe.notice
   if (distance < (notice ? 32 : 52) || distance < dx * 1.35 || dialog.open) return cancelSwipe()
   dragged = true
   swipe = null
   if (notice) return notice.dispatchEvent(new Event('swipeup'))
   if (state.screen === 'home') actions.new()
-  else returnHome()
+  else {
+    const scene = app.querySelector('.scene:not([inert])')
+    if (scene) scene.dataset.exit = direction < 0 ? 'up' : 'down'
+    returnHome()
+  }
 })
 
 app.addEventListener('pointercancel', cancelSwipe)

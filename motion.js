@@ -76,27 +76,36 @@ const screenMotion = (() => {
     }
   }
 
-  function addSkeleton(surface, delay) {
-    const skeleton = document.createElement('span')
-    skeleton.className = 'skeleton'
-    skeleton.style.setProperty('--start', `${delay}ms`)
-    skeleton.setAttribute('aria-hidden', 'true')
-    if (surface.matches('.tile, .panel')) {
-      const lines = document.createElement('span')
-      lines.className = 'skeleton-lines'
-      skeleton.append(lines)
+  // Only a photo that is still loading needs a placeholder. Leave text and actions live.
+  function watchPhotos(root) {
+    for (const img of root.querySelectorAll('img[src$=".png"]')) {
+      if (img.complete) continue
+      const surface = img.parentElement
+      const mini = surface.matches('.minis')
+      const timer = setTimeout(() => {
+        if (!img.isConnected || img.complete || reduced.matches) return
+        if (mini) {
+          img.classList.add('loading-mini')
+          return
+        }
+        const skeleton = document.createElement('span')
+        skeleton.className = 'skeleton'
+        skeleton.setAttribute('aria-hidden', 'true')
+        surface.prepend(skeleton)
+      }, 180)
+      const finish = () => {
+        clearTimeout(timer)
+        img.classList.remove('loading-mini')
+        const skeleton = surface.querySelector(':scope > .skeleton')
+        if (!skeleton) return
+        skeleton.remove()
+        if (img.naturalWidth && img.isConnected && !reduced.matches) {
+          img.animate([{opacity: 0}, {}], {duration: 230, easing: ease})
+        }
+      }
+      img.addEventListener('load', finish, {once: true})
+      img.addEventListener('error', finish, {once: true})
     }
-    if (surface.matches('.panel')) {
-      const stats = document.createElement('span')
-      stats.className = 'stats'
-      for (let i = 0; i < 3; i++) stats.append(document.createElement('span'))
-      skeleton.append(stats)
-    }
-    const gleam = document.createElement('span')
-    gleam.className = 'gleam'
-    skeleton.append(gleam)
-    surface.append(skeleton)
-    return skeleton
   }
 
   // Preserve both line widths as the demo transcript appears. Time the waves
@@ -132,37 +141,13 @@ const screenMotion = (() => {
     return beats
   }
 
-  // Keep the final layout in place while the images decode and the light passes.
-  async function fillSurface(surface, delay, duration = 1180) {
-    const skeleton = addSkeleton(surface, delay)
-    surface.classList.add('pending')
-    surface.inert = true
-    const images = [...surface.querySelectorAll('img')].filter(img => img.src.endsWith('.png'))
-    await Promise.all([
-      new Promise(resolve => setTimeout(resolve, delay + duration)),
-      ...images.map(img => img.decode().catch(() => {}))
-    ])
-    if (!surface.isConnected) return
-    surface.inert = false
-    surface.classList.remove('pending')
-    skeleton.animate([{opacity: 1}, {opacity: 0}], {duration: 360, fill: 'forwards'})
-      .onfinish = () => skeleton.remove()
-    if (surface.matches('.interior')) return // Full-screen photo refocuses via CSS.
-    for (const item of surface.children) {
-      if (item === skeleton) continue
-      item.animate([{opacity: 0, filter: 'blur(5px)'}, {}], {duration: 490, easing: ease})
-    }
-  }
-
-  function welcome(scene, previous) {
+  function welcome(scene, previous, exitingUp) {
     const returning = !!previous
-    const fromListing = previous === 'detail'
-    const start = returning && !fromListing ? 300 : 30
-    const headerStart = fromListing ? 410 : start
-    const rise = returning && !fromListing ? -32 : 36
+    const start = returning && !exitingUp ? 300 : 30
+    const headerStart = exitingUp ? 410 : start
+    const rise = returning && !exitingUp ? -32 : 36
     entrance(scene.querySelector('.services'), headerStart, -15)
     entrance(scene.querySelector('.profile'), headerStart + 55, -15, 670, .92)
-    if (!returning) fillSurface(scene.querySelector('.profile'), start + 55, 900)
     entrance(scene.querySelector('.city'), start + 90, rise * .45)
     const h1 = scene.querySelector('h1')
     entrance(h1, start + 140, rise * .35, 630, 1)
@@ -170,7 +155,6 @@ const screenMotion = (() => {
     scene.querySelectorAll('.widget, .tile').forEach((item, i) => {
       const delay = start + 185 + 65 * i
       entrance(item, delay, rise, 760, .972)
-      if (!returning) fillSurface(item, delay)
     })
     // During the return the sphere lands on a fixed target.
     entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
@@ -191,7 +175,6 @@ const screenMotion = (() => {
     scene.querySelectorAll('.tile').forEach((item, i) => {
       const delay = start + 145 + 88 * i
       entrance(item, delay, 34, 640, .978)
-      fillSurface(item, delay, 1120 + i * 65)
     })
     entrance(scene.querySelector('input'), start + 365, 22)
     cycleHints(scene, start + 420)
@@ -256,33 +239,14 @@ const screenMotion = (() => {
     grid.classList.add('unfold')
     entrance(app.querySelector('header .plus'), 40, -6, 380, .86)
     const footer = [grid.querySelector('.difference'), ...app.querySelectorAll('.actions .row')]
-    footer.forEach(item => { item.style.visibility = 'hidden' })
-
-    // The glass occupies the final photo's exact bounds, even on short screens.
-    const reveals = [...grid.querySelectorAll('.card')].map(async (card, i) => {
-      const preview = card.querySelector('.preview')
-      const cover = card.querySelector('.cover')
-      const caption = card.querySelector('.caption')
-      card.inert = true
-      caption.style.visibility = 'hidden'
+    grid.querySelectorAll('.card').forEach((card, i) => {
       const delay = 180 + i * 80
-      entrance(preview, delay, 12, 540, .93)
-      await fillSurface(preview, delay, 1650 + i * 180)
-      if (!card.isConnected) return
-      card.inert = false
-      caption.style.visibility = ''
-      preview.classList.add('develop')
-      entrance(caption, 125, 8, 470, 1)
-      entrance(cover.querySelector('.price'), 190, 6, 420, .96)
-      entrance(cover.querySelector('.arrow'), 225, 0, 420, .82)
+      entrance(card.querySelector('.preview'), delay, 12, 540, .93)
+      entrance(card.querySelector('.caption'), delay + 125, 8, 470, 1)
+      entrance(card.querySelector('.price'), delay + 190, 6, 420, .96)
+      entrance(card.querySelector('.arrow'), delay + 225, 0, 420, .82)
     })
-    Promise.all(reveals).then(() => {
-      if (!grid.isConnected) return
-      footer.forEach((item, i) => {
-        item.style.visibility = ''
-        entrance(item, 220 + i * 85, 13, 520, .99)
-      })
-    })
+    footer.forEach((item, i) => entrance(item, 480 + i * 85, 13, 520, .99))
   }
 
   function show(phone, app, screen, content) {
@@ -304,7 +268,8 @@ const screenMotion = (() => {
     }
     phone.dataset.screen = screen
     if (!animated || reduced.matches) {
-      app.innerHTML = content
+      app.innerHTML = screen === 'detail' ? content : `<div class="scene">${content}</div>`
+      if (!reduced.matches) watchPhotos(app)
       if (!reduced.matches && screen === 'voice') {
         const mic = app.querySelector('[data-action="stop"]')
         const beats = typeTranscript(app.querySelector('.listening p'))
@@ -324,8 +289,6 @@ const screenMotion = (() => {
       }
       if (!reduced.matches && screen === 'detail') {
         app.querySelector('.detail-scene').style.setProperty('--phase', phase)
-        fillSurface(app.querySelector('.interior'), 0, 1040)
-        fillSurface(app.querySelector('.listing'), 130)
       }
       return
     }
@@ -336,18 +299,19 @@ const screenMotion = (() => {
     scene.style.setProperty('--phase', phase)
     const down = screen === 'search'
     let flight
-    const fromListing = transition && previous === 'detail' && screen === 'home'
-    if (fromListing || start?.width) {
+    const returningHome = transition && screen === 'home' && previous !== 'search'
+    const exitingUp = returningHome && old.dataset.exit === 'up'
+    if (returningHome || start?.width) {
       const departing = document.createElement('div')
       departing.className = 'departing'
       departing.append(old)
-      if (fromListing) {
-        // Preserve the drag offset and mask the photo as it passes the status bar.
+      if (returningHome) {
+        // Preserve the drag offset and mask the outgoing screen as it passes the status bar.
         old.inert = true
         app.replaceChildren(scene, departing)
         old.animate([
           {transform: 'translateY(0)', opacity: 1},
-          {transform: 'translateY(-103%)', opacity: 0}
+          {transform: exitingUp ? 'translateY(-103%)' : 'translateY(103%)', opacity: 0}
         ], {duration: 680, easing: 'cubic-bezier(.24,.62,.25,1)', fill: 'forwards'})
           .onfinish = () => departing.remove()
       } else {
@@ -360,8 +324,43 @@ const screenMotion = (() => {
     } else {
       app.replaceChildren(scene)
     }
+    watchPhotos(scene)
     if (down) revealSearch(app, scene, flight)
-    else welcome(scene, previous)
+    else welcome(scene, previous, exitingUp)
+  }
+
+  function bounceHeart(button) {
+    if (reduced.matches) return
+    const heart = button.querySelector('.icon')
+    heart.animate([
+      {transform: 'scale(.68)', easing: ease},
+      {transform: 'scale(1.36)', offset: .29, easing: 'ease-in-out'},
+      {transform: 'scale(.9)', offset: .56, easing: 'ease-in-out'},
+      {transform: 'scale(1.055)', offset: .78, easing: 'ease-out'},
+      {transform: 'scale(1)'}
+    ], {duration: 540})
+
+    // Keep the small hearts upright as they fan out around the fixed button.
+    const burst = document.createElement('span')
+    burst.className = 'heart-burst'
+    burst.setAttribute('aria-hidden', 'true')
+    button.append(burst)
+    const count = 7
+    for (let i = 0; i < count; i++) {
+      const mini = heart.cloneNode()
+      burst.append(mini)
+      const angle = 360 * i / count
+      const tilt = i % 2 ? 14 : -12
+      const pose = (radius, scale) =>
+        `rotate(${angle}deg) translateY(-${radius}px) rotate(${tilt - angle}deg) scale(${scale})`
+      const flight = mini.animate([
+        {transform: pose(10, .08), opacity: 0, easing: 'ease-out'},
+        {transform: pose(19, i % 2 ? .26 : .31), opacity: .88, offset: .3, easing: 'ease-out'},
+        {transform: pose(24, .23), opacity: .58, offset: .62, easing: 'ease-in'},
+        {transform: pose(28, .08), opacity: 0}
+      ], {duration: 580, delay: 145, fill: 'both'})
+      if (i === count - 1) flight.onfinish = () => burst.remove()
+    }
   }
 
   const pressDuration = 340
@@ -381,5 +380,5 @@ const screenMotion = (() => {
     ], timing).onfinish = done
   }
 
-  return {show, pressMicrophone, get pressDuration() { return reduced.matches ? 0 : pressDuration }}
+  return {show, bounceHeart, pressMicrophone, get pressDuration() { return reduced.matches ? 0 : pressDuration }}
 })()
