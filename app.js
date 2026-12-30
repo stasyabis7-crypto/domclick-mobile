@@ -98,34 +98,36 @@ function stats(pairs) {
 }
 
 function tile(title, subtitle, name, action) {
-  return `<button class="glass tile ${name === 'river' ? 'river' : ''}" data-action="${action}">
-    <span class="tile-photo">${photo(name)}</span>
-    <span class="tile-copy"><strong>${title}${icon('open')}</strong><small>${subtitle}</small></span>
-  </button>`
+  const classes = `glass tile ${name === 'river' ? 'river' : ''}`
+  const content = `<span class="tile-photo">${photo(name)}</span>
+    <span class="tile-copy"><strong>${title}${icon('open')}</strong><small>${subtitle}</small></span>`
+  return action
+    ? `<button class="${classes}" data-action="${action}">${content}</button>`
+    : `<div class="${classes}">${content}</div>`
 }
 
 function home() {
   return `<header>
-    <button class="glass services" data-action="services">${icon('menu')}Все сервисы</button>
-    ${button('profile','Профиль Насти', photo('portrait'), 'profile')}
+    <div class="glass services">${icon('menu')}Все сервисы</div>
+    <div class="profile"><img src="assets/portrait.png" alt="Настя"></div>
   </header>
   <section class="greeting ${saved.length ? 'has-saved' : ''}">
-    <button class="city" data-action="city">${icon('pin')}Нижний Новгород${icon('down')}</button>
+    <div class="city">${icon('pin')}Нижний Новгород${icon('down')}</div>
     <h1>Доброе утро, <br>Настя!</h1>
   </section>
   <section class="dock">
-    <button class="glass panel widget" data-action="matches">
+    <div class="glass panel widget">
       <span class="widget-head">
         <span class="heading">Квартиры<br>в <span>Нижнем Новгороде</span></span>
         <span class="minis">${photo('mini-river')}${photo('mini-park')}<span class="blue">+5</span></span>
       </span>
       <span class="tags"><span>Покупка</span><span>2 комнаты</span></span>
       ${stats([['42 м²','Площадь от'],['18 млн ₽','Цена до'],['32','Найдено']])}
-    </button>
-    ${saved.slice(0,1).map(id => tile(listings[id].address, listings[id].title, id, id)).join('')}
+    </div>
+    ${saved.slice(0,1).map(id => tile(listings[id].address, listings[id].title, id)).join('')}
     <div class="bar">
       <button class="field" data-action="new">Найти или спросить ИИ${assistantOrb()}</button>
-      ${button('filters','Фильтры', icon('settings'),'blue round')}
+      <span class="blue round">${icon('settings')}</span>
     </div>
   </section>`
 }
@@ -253,7 +255,6 @@ const actions = {
   new: () => go('search', {filter: ''}),
   voice: () => go('voice'),
   stop: () => search(example),
-  matches: () => go('results', {query: example, filter: ''}),
   river: () => go('detail', {id: 'river'}),
   park: () => go('detail', {id: 'park'}),
   save: toggleSaved,
@@ -264,9 +265,6 @@ const actions = {
   history: () => menu('История запросов', (recent.length ? recent : [example]).map((q,i) => ['recent-'+i, q])),
   compare: () => menu('Сравнить', Object.entries(listings).map(([id,flat]) =>
     [id, `${flat.title} · ${flat.price} млн ₽ · ${flat.area} м² · ${flat.floor}-й этаж`])),
-  services: () => menu('Все сервисы', [['new','Найти или спросить ИИ'],['matches','Квартиры'],['profile','Избранное']]),
-  profile: () => menu('Настя · Избранное', saved.length ? saved.map(id => [id, listings[id].title + ' · ' + listings[id].price + ' млн ₽']) : [['matches','Перейти к подборке']]),
-  city: () => menu('Город', [['close','Нижний Новгород']]),
   map: showMap,
   expand: () => phone.classList.toggle('photo-only')
 }

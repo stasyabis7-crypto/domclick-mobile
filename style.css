@@ -104,7 +104,8 @@ header .round { width: 48px; height: 48px; }
 .profile img { position: absolute; width: 100%; height: 125px; left: 0; top: -16px; object-fit: cover; object-position: calc(50% - .5px) center; }
 .greeting { position: absolute; top: min(30.213cqh, 100cqh - 495px); width: 100%; }
 .greeting.has-saved { top: min(30.213cqh, 100cqh - 520px); }
-.city { height: 34px; margin: 0 auto 12px; padding: 0 16px 0 12px; }
+.services, .profile, .round, .tile { border-radius: 60px; }
+.city { width: fit-content; height: 34px; margin: 0 auto 12px; padding: 0 16px 0 12px; }
 .dock { position: absolute; bottom: var(--bottom); left: 6px; right: 6px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .panel { position: relative; display: flex; flex-direction: column; text-align: left; padding: 24px var(--pad) 18px; border-radius: 36px; }
 .widget { height: 198px; }
