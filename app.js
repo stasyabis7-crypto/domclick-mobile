@@ -77,7 +77,8 @@ function returnHome() {
 }
 
 const icon = name => `<img class="icon" src="assets/${name}.svg" alt="">`
-const photo = name => `<img src="assets/${name}.png" alt="">`
+const photoSrc = name => `assets/${name}.webp`
+const photo = (name, alt = '') => `<img data-photo src="${photoSrc(name)}" alt="${alt}">`
 const button = (action, label, content, classes = 'glass round') =>
   `<button type="button" class="${classes}" data-action="${action}" aria-label="${label}">${content}</button>`
 
@@ -129,7 +130,7 @@ function home() {
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M20 18H4M20 12H4M20 6H4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       </svg>Все сервисы</div>
-    <div class="profile"><img src="assets/portrait.png" alt="Настя"></div>
+    <div class="profile">${photo('portrait', 'Настя')}</div>
   </header>
   <section class="greeting ${saved.length ? 'has-saved' : ''}">
     <div class="city">${icon('pin')}Нижний Новгород${icon('down')}</div>
@@ -366,13 +367,14 @@ function render() {
   cancelSwipe()
   const content = ({home, search: searchView, voice, results, detail})[state.screen]()
   screenMotion.show(phone, app, state.screen, content, state.id)
-  // Fetch the next screen's photos before the user reaches the cards.
-  const next = state.screen === 'home' ? ['budget', 'center', 'metro']
-    : state.screen === 'search' ? ['park','river'] : []
-  for (const name of next) {
+  // Warm the next screen at low priority. Reuse the same photos for cards and detail.
+  const next = state.screen === 'home' ? suggestions.map(([, , name]) => photoSrc(name))
+    : state.screen === 'search' ? Object.keys(listings).map(photoSrc)
+    : state.screen === 'results' ? ['assets/heart.svg', 'assets/heart-filled.svg', 'assets/close.svg'] : []
+  for (const src of next) {
     const image = new Image()
     image.fetchPriority = 'low'
-    image.src = 'assets/' + name + '.png'
+    image.src = src
   }
   app.focus({preventScroll: true})
   if (state.screen === 'voice') timer = setTimeout(finishVoice, 3500 - screenMotion.pressDuration)

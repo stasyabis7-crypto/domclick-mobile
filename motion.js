@@ -81,7 +81,7 @@ const screenMotion = (() => {
 
   // Only a photo that is still loading needs a placeholder. Leave text and actions live.
   function watchPhotos(root) {
-    for (const img of root.querySelectorAll('img[src$=".png"]')) {
+    for (const img of root.querySelectorAll('img[data-photo]')) {
       const surface = img.parentElement
       if (img.complete) {
         if (img.naturalWidth) revealPhoto(img, surface, false)
