@@ -157,3 +157,111 @@
   50% { transform: translate(34%,21%) rotate(35deg) scale(.82,1.1); }
 }
 @keyframes glint { 50% { transform: rotate(46deg); opacity: .5; } }
+
+/* The frame is drawn from its midpoints before the two result paths branch off. */
+@media (prefers-reduced-motion: no-preference) {
+  #phone:is([data-screen="loading"],[data-screen="results"]) .sky {
+    transition: transform 1s ease, filter 1s ease;
+  }
+  #phone[data-screen="loading"] .sky {
+    transform: scale(1.11);
+    filter: blur(26px) saturate(.92);
+  }
+  .connector { transform-origin: top; animation: connect .48s .12s ease-out backwards; }
+  .progress .horizontal { animation: trace-x .54s .16s ease-out backwards; }
+  .progress .vertical { animation: trace-y .54s .16s ease-out backwards; }
+  .progress .vertical img:nth-child(2) { animation: edge-glow 1.45s .2s ease-in-out backwards; }
+  .progress .outline, .progress .orb-slot, .progress small {
+    animation: condense .55s .32s cubic-bezier(.22,.8,.24,1) backwards;
+  }
+  .progress .orb-slot { animation-delay: .23s; }
+  .progress small { animation-delay: .44s; }
+  .progress, .loading, .connector img { animation: dissolve .31s 1.65s ease-in forwards; }
+
+  .unfold .branch {
+    stroke-dasharray: 1;
+    animation: connect-branch .53s cubic-bezier(.3,.08,.22,1) backwards;
+  }
+  .unfold .spark {
+    stroke-dasharray: .025 1;
+    stroke-linecap: round;
+    stroke-width: 3;
+    filter: drop-shadow(0 0 3px white) drop-shadow(0 0 6px white);
+    animation: send-light .68s ease-in-out 2;
+  }
+  .unfold .card[inert] { cursor: default; pointer-events: none; }
+  .skeleton, .develop::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .skeleton {
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 1px #ffffff52, inset 0 0 28px #ffffff45;
+  }
+  .skeleton::before, .skeleton::after {
+    content: "";
+    position: absolute;
+    border-radius: inherit;
+  }
+  /* Two narrow highlights travel along opposite edges of the glass. */
+  .skeleton::before {
+    inset: 0;
+    padding: 1.5px;
+    background: conic-gradient(from var(--angle), transparent 8%, white 24%, transparent 31% 58%, white 74%, transparent 81%);
+    -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: rim 1.85s linear infinite;
+  }
+  .skeleton::after {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid #ffffff54;
+    border-top-color: white;
+    border-right-color: #ffffffca;
+    border-radius: 50%;
+    animation: revolve .95s linear infinite;
+  }
+  .skeleton, .develop::after {
+    background-image: linear-gradient(119deg,transparent 33%,#ffffff61 48%,transparent 64%),
+                      linear-gradient(158deg,#ffffff99, #ffffff38 59%, #efffff40);
+    background-size: 320% 100%, 100% 100%;
+    animation: sweep 1.75s ease-in-out infinite;
+  }
+  .develop::after {
+    content: "";
+    background-image: linear-gradient(119deg,transparent 34%,#fffffff0 52%,transparent 66%);
+    mix-blend-mode: soft-light;
+    animation: sweep .89s .07s ease-in-out both;
+  }
+}
+@property --angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes rim { to { --angle: 360deg; } }
+@keyframes sweep {
+  from { background-position: 100% 0, 0 0; }
+  to { background-position: 0 0, 0 0; }
+}
+@keyframes connect { from { opacity: 0; scale: 1 0; } }
+@keyframes trace-x { from { opacity: 0; scale: .12 1; } }
+@keyframes trace-y { from { opacity: 0; scale: 1 .12; } }
+@keyframes edge-glow {
+  0% { opacity: 0; scale: .6; }
+  45% { opacity: 1; scale: 1.12; }
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes condense { from { opacity: 0; scale: .86; filter: blur(6px); } }
+@keyframes dissolve { to { opacity: 0; filter: blur(7px); scale: .96; } }
+@keyframes connect-branch { from { stroke-dashoffset: 1; } }
+@keyframes send-light {
+  0% { opacity: 0; stroke-dashoffset: .025; }
+  16%, 82% { opacity: 1; }
+  100% { opacity: 0; stroke-dashoffset: -1; }
+}

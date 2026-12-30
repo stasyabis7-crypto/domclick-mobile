@@ -173,8 +173,8 @@ function loading() {
       <div class="outline"></div>
       <div class="axis horizontal"></div><div class="axis horizontal lower"></div>
       ${['left','right'].map(side => `<div class="axis vertical ${side}">${icon('dot')}${icon('reflection')}${icon('dot')}</div>`).join('')}
-      ${pearl()}
-      <small>0%</small>
+      ${assistantOrb()}
+      <small aria-hidden="true"></small>
     </div>
     <p class="loading" role="status">${state.query === example ? 'Ищу квартиры до 18 млн ₽' : 'Ищу квартиры'}</p>`
 }
@@ -182,20 +182,36 @@ function loading() {
 function card(id) {
   const flat = listings[id]
   return `<button class="card ${id}" data-action="${id}">
-    <span class="cover">
-      ${photo(id)}
-      <span class="glass arrow">${icon('arrow')}</span>
-      <span class="glass price">${flat.price} млн ₽</span>
+    <span class="preview">
+      <span class="cover">
+        ${photo(id)}
+        <span class="glass arrow">${icon('arrow')}</span>
+        <span class="glass price">${flat.price} млн ₽</span>
+      </span>
     </span>
-    ${flat.title}
-    <small>${flat.area} м² · ${flat.floor}-й этаж</small>
+    <span class="caption">${flat.title}
+      <small>${flat.area} м² · ${flat.floor}-й этаж</small>
+    </span>
   </button>`
+}
+
+function branches() {
+  if (state.filter) return icon('connector')
+  // The two halves of split.svg, drawn from the shared point towards each card.
+  return `<svg viewBox="0 0 202 96" preserveAspectRatio="none" aria-hidden="true">
+    ${[7,195].map(x => {
+      const path = `M101 6C101 64.8174 ${x} 36.9565 ${x} 95`
+      return `<path d="${path}" pathLength="1" class="branch"/>
+        <path d="${path}" pathLength="1" class="spark"/>`
+    }).join('')}
+    <circle cx="101" cy="5" r="5" fill="white"/>
+  </svg>`
 }
 
 function results() {
   return `${header()}${queryBox()}
     <div class="results-grid">
-      <div class="split">${icon(state.filter ? 'connector' : 'split')}</div>
+      <div class="split">${branches()}</div>
       <div class="cards">${state.filter ? card(state.filter) : card('park') + card('river')}</div>
       <small class="difference">${state.filter ? listings[state.filter].title :
         'У парка на 700 тыс. ₽ дешевле,<br>у реки на 4 м² больше'}</small>
@@ -358,7 +374,6 @@ document.addEventListener('keydown', e => {
 function schedule() {
   clearTimeout(timer)
   if (state.screen === 'voice') timer = setTimeout(actions.stop, 3500)
-  if (state.screen === 'loading') timer = setTimeout(() => go('results', {}, true), 1500)
 }
 dialog.addEventListener('close', schedule)
 function render() {
@@ -367,6 +382,16 @@ function render() {
   phone.classList.remove('photo-only')
   const content = ({home, search: searchView, voice, loading, results, detail})[state.screen]()
   screenMotion.show(phone, app, state.screen, content)
+  if (state.screen === 'loading') {
+    const progress = app.querySelector('.progress')
+    const finish = () => {
+      if (progress.isConnected) go('results', {}, true)
+    }
+    screenMotion.runProgress(progress, () => {
+      if (dialog.open) dialog.addEventListener('close', finish, {once: true})
+      else finish()
+    })
+  }
   // Fetch the next screen's photos before the user reaches the cards.
   const next = state.screen === 'home' ? ['budget', 'center', 'metro']
     : state.screen === 'search' ? ['park','river'] : []

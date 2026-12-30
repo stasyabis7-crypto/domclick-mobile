@@ -36,6 +36,8 @@ small { display: block; font-size: 13px; line-height: 17px; font-weight: 400; le
   min-height: 560px;
   container-type: size;
   overflow: hidden;
+  /* A scaled background must not make the phone scroll when a control gets focus. */
+  overflow: clip;
   background: #d5f1e6;
 }
 .sky, .sky::after { position: absolute; inset: 0; pointer-events: none; }
@@ -184,7 +186,7 @@ input:placeholder-shown ~ .send, input:not(:placeholder-shown) + button { displa
 .vertical img { position: absolute; transform: translate(-50%,-50%); top: 58px; }
 .vertical img:nth-child(2) { top: 201px; }
 .vertical img:last-child { top: 346px; }
-.progress small { position: absolute; top: 265px; line-height: 16px; font-weight: 500; }
+.progress small { position: absolute; top: 265px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .loading { position: absolute; bottom: 6.87%; line-height: 22px; font-weight: 500; width: 100%; }
 .results-grid {
   position: absolute; inset: calc(var(--top) + 143px) 16px max(144px, var(--bottom) + 110px);
@@ -192,12 +194,16 @@ input:placeholder-shown ~ .send, input:not(:placeholder-shown) + button { displa
   --gap: clamp(14px, calc((100cqh - 690px) * .37), 8cqh);
 }
 .split { top: 0; height: calc(100% - 268px - 34px - 39px - var(--gap)); }
-.split img { height: 100%; width: min(51.8cqw, 202px); }
-.split img[src$="connector.svg"] { width: 14px; }
+.split svg { display: block; height: 100%; width: min(51.8cqw, 202px); overflow: visible; }
+.split path { fill: none; stroke: white; stroke-width: 1.35; opacity: .82; }
+.split .spark { opacity: 0; }
+.split img { height: 100%; width: 14px; }
 .cards { display: flex; gap: 18px; justify-content: center; width: 100%; }
 .card { font-weight: 500; width: min(170px, (100% - 18px)/2); }
 .card small { margin-top: 3px; opacity: .76; }
-.cover { position: relative; display: block; height: 220px; overflow: hidden; border-radius: 41.846px; margin-bottom: 8px; }
+.caption { display: block; }
+.preview { position: relative; display: block; margin-bottom: 8px; border-radius: 41.846px; }
+.cover { position: relative; display: block; height: 220px; overflow: hidden; border-radius: inherit; }
 .cover > img { width: 100%; height: 100%; object-fit: cover; }
 .river .cover > img { position: absolute; left: 0; top: -27.55%; height: 155.11%; object-fit: fill; }
 .arrow, .price { position: absolute; display: grid; place-items: center; height: 41.846px; border-radius: 44px; }

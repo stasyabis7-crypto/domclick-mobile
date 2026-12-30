@@ -115,6 +115,66 @@ const screenMotion = (() => {
     animation.onfinish = () => wrapper.remove()
   }
 
+  // Finish the demo search after the frame fades out at 1.96s in motion.css.
+  function runProgress(progress, done) {
+    const counter = progress.querySelector('small')
+    const start = performance.now()
+    function tick(now) {
+      if (!progress.isConnected) return
+      const elapsed = now - start
+      if (reduced.matches) return done()
+      const t = Math.max(0, Math.min(1, (elapsed - 230) / 1360))
+      const value = Math.round(100 * t * t * (3 - 2 * t)) + '%'
+      if (counter.textContent !== value) counter.textContent = value
+      if (elapsed >= 1960) done()
+      else requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  function revealResults(app) {
+    const grid = app.querySelector('.results-grid')
+    grid.classList.add('unfold')
+    entrance(app.querySelector('header [data-action="new"]'), 40, -6, 380, .86)
+    const footer = [grid.querySelector('.difference'), ...app.querySelectorAll('.actions .row')]
+    footer.forEach(item => { item.style.visibility = 'hidden' })
+
+    // The glass occupies the final photo's exact bounds, even on short screens.
+    const reveals = [...grid.querySelectorAll('.card')].map(async (card, i) => {
+      const preview = card.querySelector('.preview')
+      const cover = card.querySelector('.cover')
+      const caption = card.querySelector('.caption')
+      const skeleton = document.createElement('span')
+      skeleton.className = 'skeleton'
+      skeleton.setAttribute('aria-hidden', 'true')
+      preview.prepend(skeleton)
+      card.inert = true
+      cover.style.visibility = caption.style.visibility = 'hidden'
+      entrance(preview, 180 + i * 65, 12, 540, .93)
+      const photo = cover.querySelector('img')
+      await Promise.all([
+        photo.decode().catch(() => {}), // A missing asset must not block navigation.
+        new Promise(resolve => setTimeout(resolve, 1150 + i * 210))
+      ])
+      if (!card.isConnected) return
+      card.inert = false
+      cover.style.visibility = caption.style.visibility = ''
+      preview.classList.add('develop')
+      skeleton.animate([{opacity: 1}, {opacity: 0}], {duration: 350}).onfinish = () => skeleton.remove()
+      entrance(cover, 0, 0, 530, .97)
+      entrance(caption, 125, 8, 470, 1)
+      entrance(cover.querySelector('.price'), 190, 6, 420, .96)
+      entrance(cover.querySelector('.arrow'), 225, 0, 420, .82)
+    })
+    Promise.all(reveals).then(() => {
+      if (!grid.isConnected) return
+      footer.forEach((item, i) => {
+        item.style.visibility = ''
+        entrance(item, 220 + i * 85, 13, 520, .99)
+      })
+    })
+  }
+
   function show(phone, app, screen, content) {
     const previous = phone.dataset.screen
     const old = app.querySelector('.scene:not([inert])')
@@ -134,6 +194,19 @@ const screenMotion = (() => {
     phone.dataset.screen = screen
     if (!animated || reduced.matches) {
       app.innerHTML = content
+      if (!reduced.matches && screen === 'loading') {
+        if (previous === 'search' && old) {
+          old.inert = true
+          old.querySelector('header').remove()
+          app.prepend(old)
+          old.animate([
+            {opacity: 1}, {opacity: 0, transform: 'translateY(16px)', filter: 'blur(6px)'}
+          ], {duration: 230, easing: 'ease-out', fill: 'forwards'}).onfinish = () => old.remove()
+        }
+        entrance(app.querySelector('.query'), 90, 14, 490, .97)
+        entrance(app.querySelector('.loading'), 310, 9, 520, 1)
+      }
+      if (!reduced.matches && screen === 'results' && previous === 'loading') revealResults(app)
       return
     }
     const scene = document.createElement('div')
@@ -158,5 +231,5 @@ const screenMotion = (() => {
     else welcome(scene, !!previous)
   }
 
-  return {show}
+  return {show, runProgress}
 })()
