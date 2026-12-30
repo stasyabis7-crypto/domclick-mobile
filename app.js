@@ -103,7 +103,7 @@ function tile(title, subtitle, name, action) {
 function home() {
   return `<header>
     <button class="glass services" data-action="services">${icon('menu')}Все сервисы</button>
-    ${button('profile','Профиль Насти', photo('profile') + photo('portrait'), 'profile')}
+    ${button('profile','Профиль Насти', photo('portrait'), 'profile')}
   </header>
   <section class="greeting ${saved.length ? 'has-saved' : ''}">
     <button class="city" data-action="city">${icon('pin')}Нижний Новгород${icon('down')}</button>
