@@ -135,10 +135,7 @@ function home() {
 function searchView() {
   return `${header()}
   <section class="intro">
-    <div class="orb">
-      <span class="figma-dots" aria-hidden="true">${icon('halo')}</span>
-      ${assistantOrb()}
-    </div>
+    <div class="orb">${assistantOrb()}</div>
     <h1>Что будем искать?</h1>
     <p>Скажи или напиши, где ищешь жильё,<br>сколько нужно комнат и какой бюджет</p>
   </section>
@@ -155,7 +152,7 @@ function searchView() {
 function voice() {
   return `${header()}
     <section class="listening">
-      <div class="orb">${icon('particles')}${button('stop','Завершить голосовой запрос',icon('stop'),'round white')}</div>
+      <div class="orb">${button('stop','Завершить голосовой запрос',icon('stop'),'round white')}</div>
       <h1>Слушаю…</h1>
       <p>«Найди двушку в Нижнем Новгороде<br>до 18 млн ₽»</p>
     </section>`
@@ -190,7 +187,7 @@ function card(id) {
       </span>
     </span>
     <span class="caption">${flat.title}
-      <small>${flat.area} м² · ${flat.floor}-й этаж</small>
+      <small>${flat.area} м², ${flat.floor}-й этаж</small>
     </span>
   </button>`
 }

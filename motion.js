@@ -64,6 +64,36 @@ const screenMotion = (() => {
       .onfinish = () => skeleton.remove()
   }
 
+  // Preserve both line widths as the demo transcript appears. Time the waves
+  // to the same word starts, grouping short prepositions with the next word.
+  function typeTranscript(text) {
+    const beats = []
+    let delay = 430
+    text.setAttribute('aria-label', text.innerText.replace(/\n/g, ' '))
+    for (const line of [...text.childNodes]) {
+      if (line.nodeType !== Node.TEXT_NODE) continue
+      const row = document.createElement('span')
+      row.setAttribute('aria-hidden', 'true')
+      for (const [i, word] of line.textContent.split(' ').entries()) {
+        if (i) row.append(' ')
+        if (word.length > 2 || word === '18') beats.push(delay / 1000)
+        for (const char of word) {
+          const letter = document.createElement('span')
+          letter.textContent = char
+          row.append(letter)
+          letter.animate([{opacity: 0}, {opacity: 1}], {
+            delay, duration: 115, easing: 'ease-out', fill: 'backwards'
+          })
+          delay += 47
+        }
+        delay += word.length > 2 ? 98 : 45
+      }
+      line.replaceWith(row)
+      delay += 75
+    }
+    return beats
+  }
+
   // Keep the final layout in place while the images decode and the light passes.
   async function fillSurface(surface, delay, duration = 1180) {
     const skeleton = addSkeleton(surface, delay)
@@ -106,12 +136,13 @@ const screenMotion = (() => {
     entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
   }
 
-  function revealSearch(scene, travelling) {
-    const start = travelling ? 820 : 155
-    if (!travelling) entrance(scene.querySelector('.traveller'), 0, 10, 620, .74)
-    scene.querySelector('.figma-dots').animate([{opacity: 0}, {opacity: 1}], {
-      delay: travelling ? 570 : 90, duration: 750, easing: 'ease-in-out', fill: 'backwards'
-    })
+  function revealSearch(app, scene, flight) {
+    const start = flight ? 820 : 155
+    const landing = flight || entrance(scene.querySelector('.traveller'), 0, 10, 620, .74)
+    landing.addEventListener('finish', () => {
+      if (!scene.isConnected || scene.inert || reduced.matches) return
+      playWaves(app, scene.querySelector('.intro .orb'), [.12, .78, 1.61], reduced, .82)
+    }, {once: true})
     entrance(scene.querySelector('h1'), start, 21)
     entrance(scene.querySelector('.intro p'), start + 70, 19)
     scene.querySelectorAll('header button').forEach((item, i) =>
@@ -162,10 +193,10 @@ const screenMotion = (() => {
       slot.append(sphere)
       layer.remove()
     }
+    return flight
   }
 
   function leave(scene, down) {
-    scene.querySelector('.figma-dots')?.animate([{opacity: 0}], {duration: 180, fill: 'forwards'})
     scene.inert = true
     scene.setAttribute('aria-hidden', 'true')
     const travel = down ? '-103%' : '84%'
@@ -248,7 +279,12 @@ const screenMotion = (() => {
     phone.dataset.screen = screen
     if (!animated || reduced.matches) {
       app.innerHTML = content
-      if (!reduced.matches && screen === 'voice') revealMicrophone(app.querySelector('[data-action="stop"]'))
+      if (!reduced.matches && screen === 'voice') {
+        const mic = app.querySelector('[data-action="stop"]')
+        revealMicrophone(mic)
+        const beats = typeTranscript(app.querySelector('.listening p'))
+        playWaves(app, mic, beats, reduced)
+      }
       if (!reduced.matches && screen === 'loading') {
         addSkeleton(app.querySelector('.outline'), 320)
         if (previous === 'search' && old) {
@@ -275,6 +311,7 @@ const screenMotion = (() => {
     // Keep the reflections on the same animation clock across both screens.
     scene.style.setProperty('--phase', `-${document.timeline.currentTime || 0}ms`)
     const down = screen === 'search'
+    let flight
     if (transition && start.width) {
       const departing = document.createElement('div')
       departing.className = 'departing'
@@ -283,11 +320,11 @@ const screenMotion = (() => {
       // Reuse the sphere itself. The outgoing slot keeps its size in the field.
       scene.querySelector('.traveller').replaceWith(source)
       leave(old, down)
-      roll(scene, start, down)
+      flight = roll(scene, start, down)
     } else {
       app.replaceChildren(scene)
     }
-    if (down) revealSearch(scene, !!start?.width)
+    if (down) revealSearch(app, scene, flight)
     else welcome(scene, previous)
   }
 
