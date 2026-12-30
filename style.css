@@ -100,7 +100,17 @@ header .round { width: 48px; height: 48px; }
 .profile { position: relative; width: 91px; height: 64px; overflow: hidden; background: #ffffff55; }
 .profile img { position: absolute; width: 100%; height: 125px; left: 0; top: -16px; object-fit: cover; object-position: calc(50% - .5px) center; }
 .greeting { position: absolute; top: min(30.213cqh, 100cqh - 495px); width: 100%; }
-.greeting.has-saved { top: min(30.213cqh, 100cqh - 520px); }
+/* Keep the greeting centered in the space left by the saved listing. */
+.scene:has(> .greeting.has-saved) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: var(--top) 6px var(--bottom);
+}
+.scene:has(> .greeting.has-saved) > :is(header, .greeting, .dock) {
+  position: relative;
+  inset: auto;
+}
+.greeting.has-saved { align-self: center; }
 .services, .profile, .round, .tile { border-radius: 60px; }
 .city { width: fit-content; height: 34px; margin: 0 auto 12px; padding: 0 16px 0 12px; }
 .dock { position: absolute; bottom: var(--bottom); left: 6px; right: 6px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
@@ -289,14 +299,12 @@ header .round { width: 48px; height: 48px; }
   .intro .orb { top: -80px; --size: 68px; }
   .tile { height: 74px; }
   .greeting { top: min(30cqh, 100cqh - 480px); }
-  .greeting.has-saved { top: min(30cqh, 100cqh - 511px); }
 }
 @container (max-height: 690px) {
   .intro { top: 33cqh; }
   .intro .orb { top: -68px; --size: 58px; }
   .tile { height: 64px; }
   .greeting { top: min(29cqh, 100cqh - 430px); }
-  .greeting.has-saved { top: min(29cqh, 100cqh - 464px); }
   .widget { height: 174px; padding-top: 15px; }
   .query { height: 66px; top: calc(var(--top) + 56px); }
   .results-grid { top: calc(var(--top) + 122px); bottom: calc(var(--bottom) + 106px); }
@@ -308,7 +316,6 @@ header .round { width: 48px; height: 48px; }
   .intro p { font-size: 14px; line-height: 17px; }
   .intro .orb { --size: 50px; top: -58px; }
   .tile { height: 56px; }
-  .greeting.has-saved { top: min(29cqh, 100cqh - 428px); }
   .greeting h1 { font-size: 27px; line-height: 29px; }
   .city { margin-bottom: 0; }
   .difference { margin: 8px 0; }
