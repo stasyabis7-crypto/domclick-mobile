@@ -261,11 +261,12 @@ dialog button { width: 100%; margin-top: 8px; padding: 14px; overflow-wrap: anyw
 dialog h2 { margin-bottom: 12px; }
 
 .save-notice {
+  --notice-pad: 10px;
   --notice-inset: 12px;
   position: absolute;
   z-index: 2;
-  inset: var(--top) 6px auto;
-  padding: 7px 10px 10px;
+  inset: calc(var(--top) + 58px) 6px auto;
+  padding: 7px var(--notice-pad) calc(var(--notice-pad) + var(--notice-inset) + 4px);
   border-radius: 32px;
   text-align: left;
   font-weight: 500;
@@ -278,21 +279,19 @@ dialog h2 { margin-bottom: 12px; }
 .notice-top { display: flex; align-items: center; justify-content: space-between; padding-left: var(--notice-inset); }
 .save-notice .dismiss { display: grid; place-items: center; flex: 0 0 44px; height: 44px; }
 .save-notice .blue { display: inline-grid; place-items: center; border-radius: 60px; padding: 0 18px; height: 46px; margin: 5px 0 0 var(--notice-inset); font-size: 15px; font-weight: 600; }
-#app:has(> .save-notice:not([inert])) header { opacity: 0; }
 @container (max-width: 370px) {
   .save-notice { --notice-inset: 6px; }
   .notice-top { font-size: 14px; }
 }
 @container (max-height: 650px) {
-  .save-notice { padding: 0 8px 6px; border-radius: 26px; top: calc(var(--top) - 4px); }
+  .save-notice { --notice-pad: 8px; padding-top: 0; border-radius: 26px; }
   .save-notice .blue { margin-top: 0; height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .save-notice { translate: 0 var(--pull, 0px); animation: saved-in .7s .14s cubic-bezier(.18,.83,.2,1) backwards; }
   .save-notice:not(.pulling) { transition: translate .24s ease-out; }
-  [data-screen="home"] header { transition: opacity .34s ease; }
   @keyframes saved-in {
-    from { opacity: 0; transform: translateY(-68px) scale(.92); }
+    from { opacity: 0; transform: translateY(-24px) scale(.94); }
     65% { opacity: 1; transform: translateY(2px) scale(1); }
     to { transform: none; }
   }

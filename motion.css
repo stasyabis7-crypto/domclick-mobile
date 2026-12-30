@@ -1,6 +1,6 @@
 /* A fixed viewport keeps the device chrome still during the vertical hand-off. */
 .scene, .departing { position: absolute; inset: 0; }
-#phone:is([data-screen="home"], [data-screen="search"]) #app {
+#phone:is([data-screen="home"], [data-screen="search"], [data-screen="detail"]) #app {
   touch-action: pan-x pinch-zoom;
   -webkit-user-select: none;
   user-select: none;
@@ -8,7 +8,13 @@
 #app input { -webkit-user-select: text; user-select: text; }
 @media (prefers-reduced-motion: no-preference) {
   .scene { translate: 0 var(--pull, 0px); }
-  #phone:is([data-screen="home"], [data-screen="search"]) .scene:not(.pulling) {
+  [data-action="save"][aria-pressed="true"] img { animation: saved-heart .4s ease-out; }
+  @keyframes saved-heart {
+    from { transform: scale(.8); }
+    45% { transform: scale(1.16); }
+    to { transform: scale(1); }
+  }
+  #phone:is([data-screen="home"], [data-screen="search"], [data-screen="detail"]) .scene:not(.pulling) {
     transition: translate .28s cubic-bezier(.19,.84,.24,1);
   }
 }

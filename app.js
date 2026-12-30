@@ -18,7 +18,6 @@ let saved = []
 const recent = []
 let state = { screen: 'home', depth: 0 }
 let timer
-let addedFavorite
 history.replaceState(state, '')
 
 function go(screen, changes = {}, replace = false) {
@@ -41,11 +40,12 @@ function toggleSaved() {
   const id = state.id
   const removing = saved.includes(id)
   saved = removing ? saved.filter(key => key !== id) : [id, ...saved]
-  addedFavorite = !removing
   const save = app.querySelector('[data-action="save"]')
-  save.disabled = true
+  save.setAttribute('aria-pressed', String(!removing))
+  save.setAttribute('aria-label', removing ? 'В избранное' : 'Убрать из избранного')
   save.innerHTML = icon(removing ? 'heart' : 'heart-filled')
-  returnHome()
+  app.querySelector('.save-notice')?.remove()
+  if (!removing) showSavedNotice()
 }
 
 function showSavedNotice() {
@@ -56,7 +56,7 @@ function showSavedNotice() {
       <button type="button" class="dismiss" aria-label="Закрыть уведомление">${icon('close')}</button>
     </div>
     <span class="blue">Посмотреть все</span>`
-  app.prepend(notice)
+  app.querySelector('.detail-scene').prepend(notice)
   let timeout
   function dismiss() {
     clearTimeout(timeout)
@@ -243,7 +243,8 @@ function results() {
 function detail() {
   const flat = listings[state.id]
   const favorite = saved.includes(state.id)
-  return `<div class="interior">${photo(state.id)}</div>${header()}
+  return `<div class="scene detail-scene">
+    <div class="interior">${photo(state.id)}</div>${header()}
     <section class="dock">
       <div class="glass panel listing ${state.id}">
         <span class="amount">${flat.price} млн ₽</span>${icon('arrow')}
@@ -255,8 +256,10 @@ function detail() {
         <span class="white">Посмотреть на карте</span>
         <button class="glass round" aria-label="${favorite ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${favorite}" data-action="save">${icon(favorite ? 'heart-filled' : 'heart')}</button>
       </div>
-    </section>`
+    </section>
+  </div>`
 }
+
 function menu(title, items) {
   clearTimeout(timer)
   dialog.innerHTML = `<h2 id="dialog-title">${title}</h2>${items.map(([action, label]) =>
@@ -291,14 +294,14 @@ function cancelSwipe() {
 app.addEventListener('pointerdown', event => {
   dragged = false
   cancelSwipe()
-  if (state.screen !== 'home' && state.screen !== 'search') return
+  if (!['home', 'search', 'detail'].includes(state.screen)) return
   if (dialog.open || !event.isPrimary || event.button !== 0 || event.target.closest('input')) return
   if (window.visualViewport?.scale > 1) return
   const notice = event.target.closest('.save-notice')
   swipe = {
     notice,
     id: event.pointerId, x: event.clientX, y: event.clientY,
-    direction: state.screen === 'home' ? -1 : 1,
+    direction: state.screen === 'search' ? 1 : -1,
     surface: notice || app.querySelector('.scene:not([inert])')
   }
 })
@@ -328,8 +331,8 @@ app.addEventListener('pointerup', event => {
   dragged = true
   swipe = null
   if (notice) return notice.dispatchEvent(new Event('swipeup'))
-  if (state.screen === 'search') returnHome()
-  else actions.new()
+  if (state.screen === 'home') actions.new()
+  else returnHome()
 })
 
 app.addEventListener('pointercancel', cancelSwipe)
@@ -384,8 +387,6 @@ function render() {
   if (dialog.open) dialog.close()
   const content = ({home, search: searchView, voice, results, detail})[state.screen]()
   screenMotion.show(phone, app, state.screen, content)
-  if (state.screen === 'home' && addedFavorite) showSavedNotice()
-  addedFavorite = false
   // Fetch the next screen's photos before the user reaches the cards.
   const next = state.screen === 'home' ? ['budget', 'center', 'metro']
     : state.screen === 'search' ? ['park','river'] : []

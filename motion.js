@@ -156,10 +156,12 @@ const screenMotion = (() => {
 
   function welcome(scene, previous) {
     const returning = !!previous
-    const start = returning ? 300 : 30
-    const rise = returning ? -32 : 36
-    entrance(scene.querySelector('.services'), start, -15)
-    entrance(scene.querySelector('.profile'), start + 55, -15, 670, .92)
+    const fromListing = previous === 'detail'
+    const start = returning && !fromListing ? 300 : 30
+    const headerStart = fromListing ? 410 : start
+    const rise = returning && !fromListing ? -32 : 36
+    entrance(scene.querySelector('.services'), headerStart, -15)
+    entrance(scene.querySelector('.profile'), headerStart + 55, -15, 670, .92)
     if (!returning) fillSurface(scene.querySelector('.profile'), start + 55, 900)
     entrance(scene.querySelector('.city'), start + 90, rise * .45)
     const h1 = scene.querySelector('h1')
@@ -168,7 +170,7 @@ const screenMotion = (() => {
     scene.querySelectorAll('.widget, .tile').forEach((item, i) => {
       const delay = start + 185 + 65 * i
       entrance(item, delay, rise, 760, .972)
-      if (!returning || (previous === 'detail' && item.matches('.tile'))) fillSurface(item, delay)
+      if (!returning) fillSurface(item, delay)
     })
     // During the return the sphere lands on a fixed target.
     entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
@@ -332,15 +334,27 @@ const screenMotion = (() => {
     scene.style.setProperty('--phase', `-${document.timeline.currentTime || 0}ms`)
     const down = screen === 'search'
     let flight
-    if (transition && start.width) {
+    const fromListing = transition && previous === 'detail' && screen === 'home'
+    if (fromListing || start?.width) {
       const departing = document.createElement('div')
       departing.className = 'departing'
       departing.append(old)
-      app.replaceChildren(departing, scene)
-      // Reuse the sphere itself. The outgoing slot keeps its size in the field.
-      scene.querySelector('.traveller').replaceWith(source)
-      leave(old, down)
-      flight = roll(scene, start, down)
+      if (fromListing) {
+        // Preserve the drag offset and mask the photo as it passes the status bar.
+        old.inert = true
+        app.replaceChildren(scene, departing)
+        old.animate([
+          {transform: 'translateY(0)', opacity: 1},
+          {transform: 'translateY(-103%)', opacity: 0}
+        ], {duration: 680, easing: 'cubic-bezier(.24,.62,.25,1)', fill: 'forwards'})
+          .onfinish = () => departing.remove()
+      } else {
+        app.replaceChildren(departing, scene)
+        // Reuse the sphere itself. The outgoing slot keeps its size in the field.
+        scene.querySelector('.traveller').replaceWith(source)
+        leave(old, down)
+        flight = roll(scene, start, down)
+      }
     } else {
       app.replaceChildren(scene)
     }
