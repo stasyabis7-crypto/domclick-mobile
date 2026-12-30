@@ -147,6 +147,16 @@ header [data-action="back"] img { transform: translateX(-.5px); }
     mask-size: 100% 240%;
     animation: connect-branch 1.22s .32s cubic-bezier(.38,.1,.28,1) backwards;
   }
+  .cover.develop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(119deg, transparent 34%, #fffffff0 52%, transparent 66%) 107% 0 / 300% 100%;
+    mix-blend-mode: soft-light;
+    animation: sweep .89s .22s ease-in-out forwards;
+  }
   .loading-mini, .skeleton {
     background: linear-gradient(158deg,#ffffff9c, #ffffff24 62%, #efffff40);
     animation: glass-pulse 1.18s ease-in-out infinite;

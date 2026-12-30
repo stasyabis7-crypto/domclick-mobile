@@ -76,11 +76,32 @@ const screenMotion = (() => {
     }
   }
 
+  // Run the same reveal for cached photos and for photos that needed a placeholder.
+  function revealPhoto(img, surface, wasLoading) {
+    if (surface.matches('.interior')) {
+      img.animate([
+        {filter: 'blur(24px) brightness(.69)', transform: 'scale(1.18)'},
+        {filter: 'blur(0px) brightness(1)', transform: 'scale(1)'}
+      ], {duration: 820, easing: 'ease-out'})
+    } else if (surface.matches('.cover')) {
+      surface.classList.add('develop')
+      img.animate([
+        {filter: 'blur(7px)', transform: 'scale(1.12)'},
+        {filter: 'blur(0px)', transform: 'scale(1)'}
+      ], {duration: 820, easing: 'ease-out'})
+    } else if (wasLoading) {
+      img.animate([{opacity: 0}, {}], {duration: 230, easing: ease})
+    }
+  }
+
   // Only a photo that is still loading needs a placeholder. Leave text and actions live.
   function watchPhotos(root) {
     for (const img of root.querySelectorAll('img[src$=".png"]')) {
-      if (img.complete) continue
       const surface = img.parentElement
+      if (img.complete) {
+        if (img.naturalWidth) revealPhoto(img, surface, false)
+        continue
+      }
       const mini = surface.matches('.minis')
       const timer = setTimeout(() => {
         if (!img.isConnected || img.complete || reduced.matches) return
@@ -97,10 +118,9 @@ const screenMotion = (() => {
         clearTimeout(timer)
         img.classList.remove('loading-mini')
         const skeleton = surface.querySelector(':scope > .skeleton')
-        if (!skeleton) return
-        skeleton.remove()
+        skeleton?.remove()
         if (img.naturalWidth && img.isConnected && !reduced.matches) {
-          img.animate([{opacity: 0}, {}], {duration: 230, easing: ease})
+          revealPhoto(img, surface, !!skeleton)
         }
       }
       img.addEventListener('load', finish, {once: true})
@@ -141,6 +161,25 @@ const screenMotion = (() => {
     return beats
   }
 
+  // The glass and its contents settle separately, without blocking taps.
+  function revealContents(panel, delay) {
+    Array.from(panel.children).forEach((part, i) => {
+      part.animate([
+        {opacity: 0, filter: 'blur(5px)', transform: 'translateY(7px)'},
+        {opacity: 1, filter: 'blur(0px)', transform: 'translateY(0)'}
+      ], {delay: delay + i * 55, duration: 510, easing: ease, fill: 'backwards'})
+    })
+  }
+
+  function revealListing(scene) {
+    entrance(scene.querySelector('.listing'), 0, 32, 760, .965)
+    revealContents(scene.querySelector('.listing'), 70)
+    scene.querySelectorAll('header button').forEach((button, i) =>
+      entrance(button, i * 55, -12, 560, .92))
+    entrance(scene.querySelector('.bar .white'), 205, 23, 620, .97)
+    entrance(scene.querySelector('[data-action="save"]'), 275, 20, 550, .85)
+  }
+
   function welcome(scene, previous, exitingUp) {
     const returning = !!previous
     const start = returning && !exitingUp ? 300 : 30
@@ -155,6 +194,7 @@ const screenMotion = (() => {
     scene.querySelectorAll('.widget, .tile').forEach((item, i) => {
       const delay = start + 185 + 65 * i
       entrance(item, delay, rise, 760, .972)
+      revealContents(item, delay + 90)
     })
     // During the return the sphere lands on a fixed target.
     entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
@@ -175,6 +215,7 @@ const screenMotion = (() => {
     scene.querySelectorAll('.tile').forEach((item, i) => {
       const delay = start + 145 + 88 * i
       entrance(item, delay, 34, 640, .978)
+      revealContents(item, delay + 65)
     })
     entrance(scene.querySelector('input'), start + 365, 22)
     cycleHints(scene, start + 420)
@@ -272,6 +313,7 @@ const screenMotion = (() => {
       if (!reduced.matches) watchPhotos(app)
       if (!reduced.matches && screen === 'voice') {
         const mic = app.querySelector('[data-action="stop"]')
+        entrance(app.querySelector('.listening h1'), 40, 14, 540)
         const beats = typeTranscript(app.querySelector('.listening p'))
         playWaves(app, mic, beats, reduced)
       }
@@ -288,7 +330,9 @@ const screenMotion = (() => {
         revealResults(app)
       }
       if (!reduced.matches && screen === 'detail') {
-        app.querySelector('.detail-scene').style.setProperty('--phase', phase)
+        const scene = app.querySelector('.detail-scene')
+        scene.style.setProperty('--phase', phase)
+        revealListing(scene)
       }
       return
     }
