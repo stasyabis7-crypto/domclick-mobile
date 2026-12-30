@@ -1,5 +1,16 @@
 /* A fixed viewport keeps the device chrome still during the vertical hand-off. */
 .scene, .departing { position: absolute; inset: 0; }
+#phone[data-screen="home"] #app {
+  touch-action: pan-x pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene { translate: 0 var(--pull, 0px); }
+  #phone[data-screen="home"] .scene:not(.pulling) {
+    transition: translate .28s cubic-bezier(.19,.84,.24,1);
+  }
+}
 .departing {
   pointer-events: none;
   -webkit-mask-image: linear-gradient(transparent 36px, black 64px, black calc(100% - 32px), transparent calc(100% - 12px));

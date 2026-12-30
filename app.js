@@ -267,7 +267,62 @@ const actions = {
   expand: () => phone.classList.toggle('photo-only')
 }
 
+// Drag the home scene itself so the shared sphere starts its roll under the finger.
+let swipe
+let dragged = false
+
+function cancelSwipe() {
+  if (swipe?.scene) {
+    swipe.scene.classList.remove('pulling')
+    swipe.scene.style.removeProperty('--pull')
+  }
+  swipe = null
+}
+
+app.addEventListener('pointerdown', event => {
+  dragged = false
+  cancelSwipe()
+  if (state.screen !== 'home' || dialog.open || !event.isPrimary || event.button !== 0) return
+  if (window.visualViewport?.scale > 1) return
+  swipe = {
+    id: event.pointerId, x: event.clientX, y: event.clientY,
+    scene: app.querySelector('.scene:not([inert])')
+  }
+})
+
+app.addEventListener('pointermove', event => {
+  if (event.pointerId !== swipe?.id) return
+  const dx = Math.abs(event.clientX - swipe.x)
+  const up = swipe.y - event.clientY
+  if (!dragged) {
+    if (Math.hypot(dx, up) < 10) return
+    dragged = true
+    app.setPointerCapture(event.pointerId)
+    if (up <= dx) return cancelSwipe()
+    swipe.scene?.classList.add('pulling')
+  }
+  const lift = 72 * Math.tanh(Math.max(0, up - 10) / 100)
+  swipe.scene?.style.setProperty('--pull', `-${lift}px`)
+})
+
+app.addEventListener('pointerup', event => {
+  if (event.pointerId !== swipe?.id) return
+  const up = swipe.y - event.clientY
+  const dx = Math.abs(event.clientX - swipe.x)
+  if (up < 52 || up < dx * 1.35 || dialog.open || state.screen !== 'home') return cancelSwipe()
+  dragged = true
+  swipe = null
+  actions.new()
+})
+
+app.addEventListener('pointercancel', cancelSwipe)
+app.addEventListener('lostpointercapture', event => {
+  if (event.target === app && event.pointerId === swipe?.id) cancelSwipe()
+})
+
 document.addEventListener('click', event => {
+  // A swipe starting on a card must not also activate it on release.
+  if (dragged && event.detail && app.contains(event.target)) return
   if (phone.classList.contains('photo-only')) {
     phone.classList.remove('photo-only')
     return
@@ -302,6 +357,7 @@ function schedule() {
 }
 dialog.addEventListener('close', schedule)
 function render() {
+  cancelSwipe()
   if (dialog.open) dialog.close()
   phone.classList.remove('photo-only')
   const content = ({home, search: searchView, voice, loading, results, detail})[state.screen]()
