@@ -54,6 +54,16 @@ const screenMotion = (() => {
     return skeleton
   }
 
+  // Keep the stop control usable even during the first sweep.
+  function revealMicrophone(button) {
+    const skeleton = addSkeleton(button, 0)
+    const fade = { delay: 790, duration: 350, easing: ease, fill: 'backwards' }
+    button.animate([{backgroundColor: 'transparent'}, {backgroundColor: 'white'}], fade)
+    entrance(button.querySelector('img'), fade.delay, 0, fade.duration, .88)
+    skeleton.animate([{opacity: 1}, {opacity: 0}], {...fade, fill: 'forwards'})
+      .onfinish = () => skeleton.remove()
+  }
+
   // Keep the final layout in place while the images decode and the light passes.
   async function fillSurface(surface, delay, duration = 1180) {
     const skeleton = addSkeleton(surface, delay)
@@ -238,6 +248,7 @@ const screenMotion = (() => {
     phone.dataset.screen = screen
     if (!animated || reduced.matches) {
       app.innerHTML = content
+      if (!reduced.matches && screen === 'voice') revealMicrophone(app.querySelector('[data-action="stop"]'))
       if (!reduced.matches && screen === 'loading') {
         addSkeleton(app.querySelector('.outline'), 320)
         if (previous === 'search' && old) {
