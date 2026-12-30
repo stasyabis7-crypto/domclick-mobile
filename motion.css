@@ -1,13 +1,14 @@
 /* A fixed viewport keeps the device chrome still during the vertical hand-off. */
 .scene, .departing { position: absolute; inset: 0; }
-#phone[data-screen="home"] #app {
+#phone:is([data-screen="home"], [data-screen="search"]) #app {
   touch-action: pan-x pinch-zoom;
   -webkit-user-select: none;
   user-select: none;
 }
+#app input { -webkit-user-select: text; user-select: text; }
 @media (prefers-reduced-motion: no-preference) {
   .scene { translate: 0 var(--pull, 0px); }
-  #phone[data-screen="home"] .scene:not(.pulling) {
+  #phone:is([data-screen="home"], [data-screen="search"]) .scene:not(.pulling) {
     transition: translate .28s cubic-bezier(.19,.84,.24,1);
   }
 }

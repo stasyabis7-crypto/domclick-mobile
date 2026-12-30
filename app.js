@@ -43,10 +43,14 @@ function toggleSaved() {
   const removing = saved.includes(id)
   saved = removing ? saved.filter(key => key !== id) : [id, ...saved]
   try { localStorage.setItem('domclick.favorites', JSON.stringify(saved)) } catch {}
-  // Return to the original home entry, so Back skips the temporary search states.
   if (!removing) {
     app.querySelector('[data-action="save"]').innerHTML = icon('done')
   }
+  returnHome()
+}
+
+// A new query can start from a listing several entries after home.
+function returnHome() {
   if (state.depth) history.go(-state.depth)
   else go('home', {}, true)
 }
@@ -267,7 +271,7 @@ const actions = {
   expand: () => phone.classList.toggle('photo-only')
 }
 
-// Drag the home scene itself so the shared sphere starts its roll under the finger.
+// Pull the active scene so the sphere continues from its position at release.
 let swipe
 let dragged = false
 
@@ -282,10 +286,12 @@ function cancelSwipe() {
 app.addEventListener('pointerdown', event => {
   dragged = false
   cancelSwipe()
-  if (state.screen !== 'home' || dialog.open || !event.isPrimary || event.button !== 0) return
+  if (state.screen !== 'home' && state.screen !== 'search') return
+  if (dialog.open || !event.isPrimary || event.button !== 0 || event.target.closest('input')) return
   if (window.visualViewport?.scale > 1) return
   swipe = {
     id: event.pointerId, x: event.clientX, y: event.clientY,
+    direction: state.screen === 'home' ? -1 : 1,
     scene: app.querySelector('.scene:not([inert])')
   }
 })
@@ -293,26 +299,27 @@ app.addEventListener('pointerdown', event => {
 app.addEventListener('pointermove', event => {
   if (event.pointerId !== swipe?.id) return
   const dx = Math.abs(event.clientX - swipe.x)
-  const up = swipe.y - event.clientY
+  const distance = (event.clientY - swipe.y) * swipe.direction
   if (!dragged) {
-    if (Math.hypot(dx, up) < 10) return
+    if (Math.hypot(dx, distance) < 10) return
     dragged = true
     app.setPointerCapture(event.pointerId)
-    if (up <= dx) return cancelSwipe()
+    if (distance <= dx) return cancelSwipe()
     swipe.scene?.classList.add('pulling')
   }
-  const lift = 72 * Math.tanh(Math.max(0, up - 10) / 100)
-  swipe.scene?.style.setProperty('--pull', `-${lift}px`)
+  const pull = swipe.direction * 72 * Math.tanh(Math.max(0, distance - 10) / 100)
+  swipe.scene?.style.setProperty('--pull', `${pull}px`)
 })
 
 app.addEventListener('pointerup', event => {
   if (event.pointerId !== swipe?.id) return
-  const up = swipe.y - event.clientY
+  const distance = (event.clientY - swipe.y) * swipe.direction
   const dx = Math.abs(event.clientX - swipe.x)
-  if (up < 52 || up < dx * 1.35 || dialog.open || state.screen !== 'home') return cancelSwipe()
+  if (distance < 52 || distance < dx * 1.35 || dialog.open) return cancelSwipe()
   dragged = true
   swipe = null
-  actions.new()
+  if (state.screen === 'search') returnHome()
+  else actions.new()
 })
 
 app.addEventListener('pointercancel', cancelSwipe)
