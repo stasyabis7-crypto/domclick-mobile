@@ -67,6 +67,17 @@ function pearl(detail = false) {
     name => icon((detail ? 'detail-' : '') + name)).join('')}</span>`
 }
 
+function assistantOrb() {
+  return `<span class="orb-slot" aria-hidden="true">
+    <span class="traveller">
+      <span class="float">
+        <span class="halo">${icon('halo')}</span>
+        ${pearl()}
+      </span>
+    </span>
+  </span>`
+}
+
 function header() {
   const { screen } = state
   return `<header>
@@ -112,7 +123,7 @@ function home() {
     </button>
     ${saved.slice(0,1).map(id => tile(listings[id].address, listings[id].title, id, id)).join('')}
     <div class="bar">
-      <button class="field" data-action="new">Найти или спросить ИИ${pearl()}</button>
+      <button class="field" data-action="new">Найти или спросить ИИ${assistantOrb()}</button>
       ${button('filters','Фильтры', icon('settings'),'blue round')}
     </div>
   </section>`
@@ -121,7 +132,7 @@ function home() {
 function searchView() {
   return `${header()}
   <section class="intro">
-    <div class="orb">${icon('halo')}${pearl()}</div>
+    <div class="orb">${assistantOrb()}</div>
     <h1>Что будем искать?</h1>
     <p>Скажи или напиши, где ищешь жильё,<br>сколько нужно комнат и какой бюджет</p>
   </section>
@@ -293,8 +304,8 @@ dialog.addEventListener('close', schedule)
 function render() {
   if (dialog.open) dialog.close()
   phone.classList.remove('photo-only')
-  phone.dataset.screen = state.screen
-  app.innerHTML = ({home, search: searchView, voice, loading, results, detail})[state.screen]()
+  const content = ({home, search: searchView, voice, loading, results, detail})[state.screen]()
+  screenMotion.show(phone, app, state.screen, content)
   // Fetch the next screen's photos before the user reaches the cards.
   const next = state.screen === 'home' ? ['budget', 'center', 'metro']
     : state.screen === 'search' ? ['park','river'] : []

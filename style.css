@@ -36,16 +36,30 @@ small { display: block; font-size: 13px; line-height: 17px; font-weight: 400; le
   min-height: 560px;
   container-type: size;
   overflow: hidden;
+  background: #d5f1e6;
+}
+.sky, .sky::after { position: absolute; inset: 0; pointer-events: none; }
+/* Allow the soft edges of moving gradients to extend beyond the screen. */
+.sky > div { position: absolute; inset: 0 -40cqw; }
+.sky {
+  background: linear-gradient(#ecf9f3, #d5f1e6 25%, #aaebd7 47%, #c1e2f6 65%, #c7e1fc 81.5%, #b5d3fc);
+}
+.sky::after {
+  content: "";
+  background: linear-gradient(transparent 49%, #c5defc14 55%, #c5defc54 61%, #c5defcb8 68%, #c5defcf7 76%, #c5defc 80%, #b4d2fc);
+}
+.sky .tide {
   background:
-    linear-gradient(transparent 49%, #c5defc14 55%, #c5defc54 61%, #c5defcb8 68%, #c5defcf7 76%, #c5defc 80%, #b4d2fc),
-    radial-gradient(49% 13% at 97% 57.5%, #aad3fcd6, #aad3fc7c 48%, transparent),
-    radial-gradient(42% 15% at 97% 28.2%, #cdf8d7c4, #cdf8d772 48%, transparent),
-    radial-gradient(53% 20% at 24% 27%, #e2f5f4e0, #e2f5f482 48%, transparent),
-    radial-gradient(36% 13.7% at 53% 37%, #e0f8d9, #e0f8d994 48%, transparent),
-    radial-gradient(47% 15% at 78% 37.2%, #abeccb, #abeccb94 48%, transparent),
-    radial-gradient(64% 18% at 92% 45.8%, #74cdbc, #74cdbc94 48%, transparent),
-    radial-gradient(66% 23.4% at 19% 54.1%, #94bcfcdc, #94bcfc7f 48%, transparent),
-    linear-gradient(#ecf9f3, #d5f1e6 25%, #aaebd7 47%, #c1e2f6 65%, #c7e1fc 81.5%, #b5d3fc);
+    radial-gradient(64cqw 18cqh at 132cqw 45.8cqh, #74cdbc, #74cdbc94 48%, transparent),
+    radial-gradient(66cqw 23.4cqh at 59cqw 54.1cqh, #94bcfcdc, #94bcfc7f 48%, transparent);
+}
+.sky .mint {
+  background:
+    radial-gradient(49cqw 13cqh at 137cqw 57.5cqh, #aad3fcd6, #aad3fc7c 48%, transparent),
+    radial-gradient(42cqw 15cqh at 137cqw 28.2cqh, #cdf8d7c4, #cdf8d772 48%, transparent),
+    radial-gradient(53cqw 20cqh at 64cqw 27cqh, #e2f5f4e0, #e2f5f482 48%, transparent),
+    radial-gradient(36cqw 13.7cqh at 93cqw 37cqh, #e0f8d9, #e0f8d994 48%, transparent),
+    radial-gradient(47cqw 15cqh at 118cqw 37.2cqh, #abeccb, #abeccb94 48%, transparent);
 }
 @media (min-width: 501px) {
   #phone { width: 390px; height: min(844px, var(--available, 100dvh)); bottom: 0; }
