@@ -71,7 +71,7 @@ function assistantOrb() {
   return `<span class="orb-slot" aria-hidden="true">
     <span class="traveller">
       <span class="float">
-        <span class="halo"><canvas width="520" height="520"></canvas></span>
+        <span class="halo"><canvas width="720" height="720"></canvas></span>
         ${pearl()}
       </span>
     </span>

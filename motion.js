@@ -46,35 +46,63 @@ const screenMotion = (() => {
     entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
   }
 
-  // Distances in the canvas are relative to the 36px radius of the pearl.
-  // Each wave starts near the surface, then moves out and loses definition.
+  // Paint the light, reflection and contact shadow once for all the beads.
+  function makeBead() {
+    const bead = document.createElement('canvas')
+    bead.width = bead.height = 64
+    const ctx = bead.getContext('2d')
+    const fill = ctx.createRadialGradient(22, 16, 1, 26, 20, 34)
+    fill.addColorStop(0, '#ffffff')
+    fill.addColorStop(.36, '#f9ffff')
+    fill.addColorStop(.64, '#e2fbf6')
+    fill.addColorStop(.9, '#91cfcf')
+    fill.addColorStop(1, '#d8f9f4')
+    ctx.fillStyle = fill
+    ctx.shadowColor = 'rgba(52, 146, 143, .26)'
+    ctx.shadowBlur = 6
+    ctx.shadowOffsetY = 4
+    ctx.beginPath()
+    ctx.arc(31, 29, 23, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.shadowColor = 'transparent'
+    ctx.fillStyle = 'white'
+    ctx.beginPath()
+    ctx.ellipse(22, 16, 9, 5, -.6, 0, Math.PI * 2)
+    ctx.fill()
+    return bead
+  }
+
+  // One unit equals one CSS pixel when the central pearl is 72px across.
   let haloFrame
   function drawHalo(canvas) {
     if (!canvas) return
     const ctx = canvas.getContext('2d')
+    const bead = makeBead()
     const tau = Math.PI * 2
-    const half = canvas.width / 2
-    ctx.setTransform(half / 101, 0, 0, half / 101, half, half)
+    const rows = 11
+    const count = 59
+    const scale = canvas.width / 288
+    ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2)
 
     function paint(now) {
       const time = now / 1000
-      ctx.clearRect(-101, -101, 202, 202)
-      for (let row = 0; row < 7; row++) {
-        const age = (row / 7 + time / 4.6) % 1
-        const phase = time * tau / 4.6
-        const visibility = Math.sin(Math.PI * age) ** .8
-        for (let i = 0; i < 43; i++) {
-          const angle = tau * i / 43 + row * .057 + age * .18 + time * .12
+      const phase = time * tau / 4.6
+      ctx.clearRect(-144, -144, 288, 288)
+      for (let row = 0; row < rows; row++) {
+        const age = (row / rows + time / 6.8) % 1
+        const visibility = Math.sin(Math.PI * age) ** .62
+        for (let i = 0; i < count; i++) {
+          const angle = tau * i / count + row * .043 + age * .25 + time * .095
           const crest = Math.sin(3 * angle - phase - age * 4)
           const ripple = Math.cos(2 * angle + phase - age * 2)
-          const r = 40 + age * 40 + (crest * 4 + ripple * 3) * visibility
-          const light = .5 + .5 * Math.sin(2 * angle - phase - age * 5)
-          const radius = (.72 + light * .62 + crest * .13) * (.6 + .4 * visibility)
-          ctx.globalAlpha = visibility * (.58 + .42 * light)
-          ctx.fillStyle = '#ffffff'
-          ctx.beginPath()
-          ctx.arc(r * Math.cos(angle), r * Math.sin(angle), radius, 0, tau)
-          ctx.fill()
+          const depth = .5 + .5 * Math.sin(2 * angle - phase - age * 5)
+          const wave = (crest * 6 + ripple * 4) * visibility
+          const x = (41 + age * 86 + wave) * Math.cos(angle)
+          const y = (41 + age * 66 + wave) * Math.sin(angle)
+          // Bright foreground beads move farther and catch more light.
+          const size = (3.3 + 4.8 * depth ** 2 + .7 * crest) * (.55 + .45 * visibility)
+          ctx.globalAlpha = visibility * (.58 + .42 * depth)
+          ctx.drawImage(bead, x - size / 2, y - size / 2, size, size)
         }
       }
       if (!reduced.matches && canvas.isConnected) haloFrame = requestAnimationFrame(paint)

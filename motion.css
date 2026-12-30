@@ -20,7 +20,7 @@
   place-items: center;
 }
 .traveller { z-index: 1; }
-.halo { inset: -90.28%; }
+.halo { inset: -150%; }
 .halo canvas { display: block; width: 100%; height: 100%; }
 [data-screen="home"] .halo { opacity: 0; }
 .intro .orb { pointer-events: none; }
