@@ -92,9 +92,9 @@ const photo = name => `<img src="assets/${name}.png" alt="">`
 const button = (action, label, content, classes = 'glass round') =>
   `<button type="button" class="${classes}" data-action="${action}" aria-label="${label}">${content}</button>`
 
-function pearl(detail = false) {
+function pearl() {
   return `<span class="pearl" aria-hidden="true">${['shine','lilac','blue','light'].map(
-    name => `<img src="assets/${detail ? 'detail-' : ''}${name}.svg" alt="">`).join('')}</span>`
+    name => `<img src="assets/${name}.svg" alt="">`).join('')}</span>`
 }
 
 function assistantOrb() {
@@ -112,7 +112,7 @@ function header() {
     tools = `<span class="glass round plus">${icon('plus')}</span>
       <span class="glass round history">${icon('history')}</span>`
   } else if (screen === 'detail') {
-    tools = button('new', 'Перейти в ИИ-поиск', pearl(true), 'round assistant')
+    tools = button('new', 'Перейти в ИИ-поиск', assistantOrb(), 'round assistant')
   } else {
     tools = button('history', 'История запросов', icon(screen === 'search' ? 'recent' : 'history'), 'glass round history')
   }

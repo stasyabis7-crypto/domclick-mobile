@@ -85,7 +85,7 @@ header [data-action="back"] img { transform: translateX(-.5px); }
   .field .pearl { transition: scale .22s ease; }
   .field:active .pearl { scale: .91; }
   .float { animation: drift 4.6s ease-in-out infinite; }
-  [data-screen="home"] .float { animation-name: hover-field; }
+  [data-screen="home"] .float, .assistant .float { animation-name: hover-field; }
   .float .pearl::before { animation: revolve 6.7s linear infinite reverse; }
   .float .pearl::after { animation: glint 4.6s ease-in-out infinite; }
   .float .pearl img:nth-child(1) { animation: shine 5.4s ease-in-out infinite; }

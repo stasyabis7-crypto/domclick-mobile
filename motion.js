@@ -287,6 +287,7 @@ const screenMotion = (() => {
 
   function show(phone, app, screen, content) {
     const previous = phone.dataset.screen
+    const phase = `-${document.timeline.currentTime || 0}ms`
     const old = app.querySelector('.scene:not([inert])')
     const animated = screen === 'home' || screen === 'search'
     const transition = animated && old && previous !== screen && !reduced.matches
@@ -322,6 +323,7 @@ const screenMotion = (() => {
         revealResults(app)
       }
       if (!reduced.matches && screen === 'detail') {
+        app.querySelector('.detail-scene').style.setProperty('--phase', phase)
         fillSurface(app.querySelector('.interior'), 0, 1040)
         fillSurface(app.querySelector('.listing'), 130)
       }
@@ -330,8 +332,8 @@ const screenMotion = (() => {
     const scene = document.createElement('div')
     scene.className = 'scene'
     scene.innerHTML = content
-    // Keep the reflections on the same animation clock across both screens.
-    scene.style.setProperty('--phase', `-${document.timeline.currentTime || 0}ms`)
+    // Keep the reflections on the same animation clock across screens.
+    scene.style.setProperty('--phase', phase)
     const down = screen === 'search'
     let flight
     const fromListing = transition && previous === 'detail' && screen === 'home'
