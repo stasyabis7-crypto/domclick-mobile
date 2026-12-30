@@ -130,26 +130,10 @@ header [data-action="history"] img { transform: translateX(1.5px); }
 }
 @keyframes glint { 50% { transform: rotate(46deg); opacity: .5; } }
 
-/* The frame is drawn from its midpoints before the two result paths branch off. */
 @media (prefers-reduced-motion: no-preference) {
-  #phone:is([data-screen="loading"],[data-screen="results"]) .sky {
+  #phone[data-screen="results"] .sky {
     transition: transform 1s ease, filter 1s ease;
   }
-  #phone[data-screen="loading"] .sky {
-    transform: scale(1.11);
-    filter: blur(26px) saturate(.92);
-  }
-  .connector { transform-origin: top; animation: connect .48s .12s ease-out backwards; }
-  .progress .horizontal { animation: trace-x .54s .16s ease-out backwards; }
-  .progress .vertical { animation: trace-y .54s .16s ease-out backwards; }
-  .progress .vertical img:nth-child(2) { animation: edge-glow 1.45s .2s ease-in-out backwards; }
-  .progress .outline, .progress .orb-slot, .progress small {
-    animation: condense .55s .32s cubic-bezier(.22,.8,.24,1) backwards;
-  }
-  .progress .orb-slot { animation-delay: .23s; }
-  .progress small { animation-delay: .44s; }
-  .progress, .loading, .connector img { animation: dissolve .31s 1.65s ease-in forwards; }
-
   .unfold .branch {
     stroke-dasharray: 1;
     animation: connect-branch .53s cubic-bezier(.3,.08,.22,1) backwards;
@@ -165,7 +149,6 @@ header [data-action="history"] img { transform: translateX(1.5px); }
   .pending > :not(.skeleton) { visibility: hidden; }
   .pending:is(.glass,.profile) { background: transparent; box-shadow: none; }
   .pending.listing::before, .pending.listing::after { visibility: hidden; }
-  .outline .skeleton { opacity: .55; }
   .interior .skeleton::before { display: none; }
   .interior .skeleton { opacity: .28; }
   .interior img { transition: filter .65s ease-out, transform .75s ease-out; }
@@ -260,16 +243,6 @@ header [data-action="history"] img { transform: translateX(1.5px); }
   from { background-position: 107% 0; }
   to { background-position: -7% 0; }
 }
-@keyframes connect { from { opacity: 0; scale: 1 0; } }
-@keyframes trace-x { from { opacity: 0; scale: .12 1; } }
-@keyframes trace-y { from { opacity: 0; scale: 1 .12; } }
-@keyframes edge-glow {
-  0% { opacity: 0; scale: .6; }
-  45% { opacity: 1; scale: 1.12; }
-  100% { opacity: 1; scale: 1; }
-}
-@keyframes condense { from { opacity: 0; scale: .86; filter: blur(6px); } }
-@keyframes dissolve { to { opacity: 0; filter: blur(7px); scale: .96; } }
 @keyframes connect-branch { from { stroke-dashoffset: 1; } }
 @keyframes send-light {
   0% { opacity: 0; stroke-dashoffset: .025; }

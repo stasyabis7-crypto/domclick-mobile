@@ -101,7 +101,7 @@ header { position: absolute; top: var(--top); left: 6px; right: 6px; justify-con
 header .round { width: 48px; height: 48px; }
 .row { gap: 8px; justify-content: center; }
 .services, .city { font-weight: 500; gap: 7px; line-height: 22px; }
-.services { width: 167px; height: 64px; padding-left: 14px; }
+.services { height: 64px; padding: 0 18px 0 14px; }
 .profile { position: relative; width: 91px; height: 64px; overflow: hidden; background: #002aff; }
 .profile img { position: absolute; width: 100%; height: 125px; left: 0; top: -16px; object-fit: cover; object-position: calc(50% - .5px) center; }
 .greeting { position: absolute; top: min(30.213cqh, 100cqh - 495px); width: 100%; }
@@ -128,6 +128,7 @@ header .round { width: 48px; height: 48px; }
 .bar { gap: 4px; }
 .bar > :first-child { flex: 1; height: 64px; min-width: 0; }
 .field { padding: 0 6px 0 var(--pad); justify-content: space-between; text-align: left; }
+.field .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pearl {
   position: relative; display: block; overflow: hidden; flex: none;
   width: var(--size, 52px); aspect-ratio: 1;
@@ -155,6 +156,7 @@ button.tile small { margin-top: 2px; }
 .orb > * { grid-area: 1/1; }
 .orb button { position: relative; }
 .listening .orb { top: -115px; }
+.listening .orb button img { filter: invert(1); }
 .intro p, .listening p { margin-top: 6px; }
 form.bar { margin-top: clamp(0px, 10cqh - 56.4px, 28px); }
 input { width: 0; padding: 0 22px; font-size: 16px; }
@@ -168,27 +170,7 @@ input:placeholder-shown ~ .send, input:not(:placeholder-shown) + button { displa
   font-weight: 500; line-height: 22px; border-radius: 38px;
 }
 .query span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.connector, .split { position: absolute; left: 50%; transform: translateX(-50%); }
-.connector { top: calc(var(--top) + 141px); }
-.progress {
-  --size: 46px;
-  position: absolute; top: 56.16%; left: 50%;
-  width: 370px; height: 408px;
-  transform: translate(-50%,-50%);
-  display: grid; place-items: center;
-}
-.outline { position: absolute; width: 186px; height: 268px; border-radius: 34px; border: .85px solid #ffffff66; background: linear-gradient(#ffffff0d,#ffffff24); }
-.axis { position: absolute; }
-.horizontal { top: 60px; width: 328px; height: 1px; background: linear-gradient(90deg,transparent,#ffffff82 18.6% 81.4%,transparent); }
-.lower { top: 348px; }
-.vertical { height: 404px; width: 1px; background: linear-gradient(transparent,#ffffff80 14.4% 85.6%,transparent); }
-.vertical.left { left: 82px; }
-.vertical.right { left: 288px; }
-.vertical img { position: absolute; transform: translate(-50%,-50%); top: 58px; }
-.vertical img:nth-child(2) { top: 201px; }
-.vertical img:last-child { top: 346px; }
-.progress small { position: absolute; top: 265px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.loading { position: absolute; bottom: 6.87%; line-height: 22px; font-weight: 500; width: 100%; }
+.split { position: absolute; left: 50%; transform: translateX(-50%); }
 .results-grid {
   position: absolute; inset: calc(var(--top) + 143px) 16px max(144px, var(--bottom) + 110px);
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
@@ -276,7 +258,6 @@ dialog h2 { margin-bottom: 12px; }
   .tile { height: 74px; }
   .greeting { top: min(30cqh, 100cqh - 480px); }
   .greeting.has-saved { top: min(30cqh, 100cqh - 511px); }
-  .progress { transform: translate(-50%,-50%) scale(.85); }
 }
 @container (max-height: 690px) {
   .intro { top: 33cqh; }
@@ -287,8 +268,6 @@ dialog h2 { margin-bottom: 12px; }
   .widget { height: 174px; padding-top: 15px; }
   .query { height: 66px; top: calc(var(--top) + 56px); }
   .results-grid { top: calc(var(--top) + 117px); bottom: 126px; }
-  .connector { top: calc(var(--top) + 115px); }
-  .progress { transform: translate(-50%,-50%) scale(.7); top: 58%; }
   .actions { bottom: 28px; }
   .actions .row + .row { margin-top: 6px; }
   .actions button { height: 44px; }

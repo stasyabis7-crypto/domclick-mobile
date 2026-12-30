@@ -8,6 +8,51 @@ const screenMotion = (() => {
       {opacity: 1, visibility: 'visible', transform: 'translateY(0) scale(1)'}
     ], {delay, duration, easing: ease, fill: 'backwards'})
 
+  const examples = ['Двушка до 18 млн ₽', 'Квартира у парка', 'До метро 10 минут', 'Студия в центре']
+
+  function cycleHints(scene, delay) {
+    const input = scene.querySelector('input')
+    const hint = scene.querySelector('.hint')
+    let index = input ? 1 : 0
+    let length = 0
+    let erasing = false
+    let timer
+    function display(value) {
+      // Keep the input empty, so the microphone stays available until real input.
+      if (input) input.placeholder = value || ' '
+      else hint.textContent = value
+    }
+    function step() {
+      if (!scene.isConnected || scene.inert || input?.value || input === document.activeElement) return
+      if (reduced.matches) return display(input ? 'Напиши запрос' : 'Найти или спросить ИИ')
+      const example = examples[index]
+      length += erasing ? -1 : 1
+      display(example.slice(0, length))
+      let wait = erasing ? 36 : 74
+      if (length === example.length) {
+        erasing = true
+        wait = 2050
+      } else if (length === 0) {
+        erasing = false
+        index = (index + 1) % examples.length
+        wait = 290
+      }
+      timer = setTimeout(step, wait)
+    }
+    input?.addEventListener('focus', () => {
+      clearTimeout(timer)
+      display('')
+    })
+    input?.addEventListener('blur', () => {
+      if (input.value) return
+      length = 0
+      erasing = false
+      timer = setTimeout(step, 280)
+    })
+    display('')
+    timer = setTimeout(step, delay)
+  }
+
   // Reserve the full line widths so that the text doesn't re-center on every letter.
   function typeGreeting(heading) {
     const letters = []
@@ -54,16 +99,6 @@ const screenMotion = (() => {
     return skeleton
   }
 
-  // Keep the stop control usable even during the first sweep.
-  function revealMicrophone(button) {
-    const skeleton = addSkeleton(button, 0)
-    const fade = { delay: 790, duration: 350, easing: ease, fill: 'backwards' }
-    button.animate([{backgroundColor: 'transparent'}, {backgroundColor: 'white'}], fade)
-    entrance(button.querySelector('img'), fade.delay, 0, fade.duration, .88)
-    skeleton.animate([{opacity: 1}, {opacity: 0}], {...fade, fill: 'forwards'})
-      .onfinish = () => skeleton.remove()
-  }
-
   // Preserve both line widths as the demo transcript appears. Time the waves
   // to the same word starts, grouping short prepositions with the next word.
   function typeTranscript(text) {
@@ -76,7 +111,10 @@ const screenMotion = (() => {
       row.setAttribute('aria-hidden', 'true')
       for (const [i, word] of line.textContent.split(' ').entries()) {
         if (i) row.append(' ')
-        if (word.length > 2 || word === '18') beats.push(delay / 1000)
+        const onset = delay / 1000
+        if ((word.length > 2 || word === '18') && (!beats.length || onset - beats.at(-1) >= .65)) {
+          beats.push(onset)
+        }
         for (const char of word) {
           const letter = document.createElement('span')
           letter.textContent = char
@@ -134,6 +172,7 @@ const screenMotion = (() => {
     })
     // During the return the sphere lands on a fixed target.
     entrance(scene.querySelector('.bar'), start + 290, returning ? 0 : 26, 660, 1)
+    cycleHints(scene, start + 340)
   }
 
   function revealSearch(app, scene, flight) {
@@ -141,7 +180,7 @@ const screenMotion = (() => {
     const landing = flight || entrance(scene.querySelector('.traveller'), 0, 10, 620, .74)
     landing.addEventListener('finish', () => {
       if (!scene.isConnected || scene.inert || reduced.matches) return
-      playWaves(app, scene.querySelector('.intro .orb'), [.12, .78, 1.61], reduced, .82)
+      playWaves(app, scene.querySelector('.intro .orb'), [.12, 1.12, 2.34], reduced, .82)
     }, {once: true})
     entrance(scene.querySelector('h1'), start, 21)
     entrance(scene.querySelector('.intro p'), start + 70, 19)
@@ -153,6 +192,7 @@ const screenMotion = (() => {
       fillSurface(item, delay, 1120 + i * 65)
     })
     entrance(scene.querySelector('input'), start + 365, 22)
+    cycleHints(scene, start + 420)
     entrance(scene.querySelector('[data-action="voice"]'), start + 420, 20, 620, .82)
   }
 
@@ -207,23 +247,6 @@ const screenMotion = (() => {
     ], {duration: down ? 820 : 630, easing:'cubic-bezier(.45,.02,.28,1)', fill:'forwards'})
     const wrapper = scene.parentElement
     animation.onfinish = () => wrapper.remove()
-  }
-
-  // Finish the demo search after the frame fades out at 1.96s in motion.css.
-  function runProgress(progress, done) {
-    const counter = progress.querySelector('small')
-    const start = performance.now()
-    function tick(now) {
-      if (!progress.isConnected) return
-      const elapsed = now - start
-      if (reduced.matches) return done()
-      const t = Math.max(0, Math.min(1, (elapsed - 230) / 1360))
-      const value = Math.round(100 * t * t * (3 - 2 * t)) + '%'
-      if (counter.textContent !== value) counter.textContent = value
-      if (elapsed >= 1960) done()
-      else requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
   }
 
   function revealResults(app) {
@@ -281,13 +304,11 @@ const screenMotion = (() => {
       app.innerHTML = content
       if (!reduced.matches && screen === 'voice') {
         const mic = app.querySelector('[data-action="stop"]')
-        revealMicrophone(mic)
         const beats = typeTranscript(app.querySelector('.listening p'))
         playWaves(app, mic, beats, reduced)
       }
-      if (!reduced.matches && screen === 'loading') {
-        addSkeleton(app.querySelector('.outline'), 320)
-        if (previous === 'search' && old) {
+      if (!reduced.matches && screen === 'results' && (previous === 'search' || previous === 'voice')) {
+        if (old) {
           old.inert = true
           old.querySelector('header').remove()
           app.prepend(old)
@@ -296,9 +317,8 @@ const screenMotion = (() => {
           ], {duration: 230, easing: 'ease-out', fill: 'forwards'}).onfinish = () => old.remove()
         }
         entrance(app.querySelector('.query'), 90, 14, 490, .97)
-        entrance(app.querySelector('.loading'), 310, 9, 520, 1)
+        revealResults(app)
       }
-      if (!reduced.matches && screen === 'results' && previous === 'loading') revealResults(app)
       if (!reduced.matches && screen === 'detail') {
         fillSurface(app.querySelector('.interior'), 0, 1040)
         fillSurface(app.querySelector('.listing'), 130)
@@ -328,5 +348,5 @@ const screenMotion = (() => {
     else welcome(scene, previous)
   }
 
-  return {show, runProgress}
+  return {show}
 })()

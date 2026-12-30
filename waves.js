@@ -1,8 +1,13 @@
+function smoothStep(value) {
+  const t = Math.max(0, Math.min(1, value))
+  return t * t * (3 - 2 * t)
+}
+
 // A shallow, refracting surface behind the UI. Only the gradient moves.
 function playWaves(app, origin, beats, reduced, opacity = 1) {
   const canvas = document.createElement('canvas')
   canvas.className = 'surface-waves'
-  canvas.style.opacity = opacity
+  canvas.style.opacity = 0
   canvas.setAttribute('aria-hidden', 'true')
   const ctx = canvas.getContext('2d')
   if (!ctx) return
@@ -22,16 +27,17 @@ function playWaves(app, origin, beats, reduced, opacity = 1) {
   }
   const observer = new ResizeObserver(() => { draw = null })
   observer.observe(app)
-  canvas.animate([{opacity: 0}, {opacity}], {duration: 460, easing: 'ease-out'})
+  const end = beats[beats.length - 1] + 3.3
   function tick(now) {
     const elapsed = (now - start) / 1000
-    const ended = elapsed > beats[beats.length - 1] + 1.65
-    if (!origin.isConnected || origin.closest('[inert]') || reduced.matches || ended) {
+    if (!origin.isConnected || origin.closest('[inert]') || reduced.matches || elapsed >= end) {
       observer.disconnect()
-      if (reduced.matches) canvas.remove()
-      else canvas.animate([{opacity: 0}], {duration: ended ? 920 : 340, fill: 'forwards'}).onfinish = () => canvas.remove()
+      if (reduced.matches || elapsed >= end) canvas.remove()
+      else canvas.animate([{opacity: 0}], {duration: 480, easing: 'ease-in-out', fill: 'forwards'}).onfinish = () => canvas.remove()
       return
     }
+    // Keep the last wave moving as it fades into the resting gradient.
+    canvas.style.opacity = opacity * smoothStep(elapsed / .68) * smoothStep((end - elapsed) / 1.4)
     if (!draw) resize()
     draw(elapsed)
     requestAnimationFrame(tick)
@@ -86,10 +92,10 @@ function makeSurface(ctx, cx, cy, scale, beats) {
     crest.fill(0)
     for (const beat of beats) {
       const age = time - beat + .12
-      if (age < 0 || age > 2.2) continue
-      const center = 24 + age * 216
-      const spread = 18 + 11 * age
-      const strength = Math.min(1, age * 8) * Math.exp(-1.32 * age)
+      if (age < 0 || age > 3.4) continue
+      const center = 24 + age * 140
+      const spread = 21 + 7 * age
+      const strength = smoothStep(age / .32) * Math.exp(-.86 * age) * smoothStep(3.4 - age)
       for (let j = 0; j <= max; j++) {
         const d = (j / 3 - center) / spread
         if (Math.abs(d) > 4) continue

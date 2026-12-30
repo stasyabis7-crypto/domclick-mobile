@@ -35,7 +35,7 @@ window.addEventListener('popstate', e => {
 
 function search(query) {
   if (!recent.includes(query)) recent.unshift(query)
-  go('loading', { query, filter: '' }, state.screen === 'voice')
+  go('results', { query, filter: '' }, state.screen === 'voice')
 }
 
 function toggleSaved() {
@@ -126,7 +126,9 @@ function home() {
     </div>
     ${saved.slice(0,1).map(id => tile(listings[id].address, listings[id].title, id)).join('')}
     <div class="bar">
-      <button class="field" data-action="new">Найти или спросить ИИ${assistantOrb()}</button>
+      <button class="field" data-action="new" aria-label="Найти или спросить ИИ">
+        <span class="hint" aria-hidden="true">Найти или спросить ИИ</span>${assistantOrb()}
+      </button>
       <span class="blue round">${icon('settings')}</span>
     </div>
   </section>`
@@ -152,28 +154,15 @@ function searchView() {
 function voice() {
   return `${header()}
     <section class="listening">
-      <div class="orb">${button('stop','Завершить голосовой запрос',icon('stop'),'round white')}</div>
+      <div class="orb">${button('stop','Завершить голосовой запрос',icon('mic'),'round white')}</div>
       <h1>Слушаю…</h1>
       <p>«Найди двушку в Нижнем Новгороде<br>до 18 млн ₽»</p>
     </section>`
 }
 
-function queryBox() {
-  const text = state.query === example ? 'Найди двушку в Нижнем Новгороде<br>до 18 млн ₽' : escapeText(state.query)
-  return `<button data-action="new" class="glass query"><span>${text}</span></button>`
-}
-
-function loading() {
-  return `${header()}${queryBox()}
-    <div class="connector">${icon('connector')}</div>
-    <div class="progress">
-      <div class="outline"></div>
-      <div class="axis horizontal"></div><div class="axis horizontal lower"></div>
-      ${['left','right'].map(side => `<div class="axis vertical ${side}">${icon('dot')}${icon('reflection')}${icon('dot')}</div>`).join('')}
-      ${assistantOrb()}
-      <small aria-hidden="true"></small>
-    </div>
-    <p class="loading" role="status">${state.query === example ? 'Ищу квартиры до 18 млн ₽' : 'Ищу квартиры'}</p>`
+function resultSummary() {
+  const text = state.filter ? 'Найдена 1 двушка' : 'Найдено 2 двушки'
+  return `<button data-action="new" class="glass query"><span>${text}<br>в Нижнем Новгороде</span></button>`
 }
 
 function card(id) {
@@ -206,7 +195,7 @@ function branches() {
 }
 
 function results() {
-  return `${header()}${queryBox()}
+  return `${header()}${resultSummary()}
     <div class="results-grid">
       <div class="split">${branches()}</div>
       <div class="cards">${state.filter ? card(state.filter) : card('park') + card('river')}</div>
@@ -377,18 +366,8 @@ function render() {
   cancelSwipe()
   if (dialog.open) dialog.close()
   phone.classList.remove('photo-only')
-  const content = ({home, search: searchView, voice, loading, results, detail})[state.screen]()
+  const content = ({home, search: searchView, voice, results, detail})[state.screen]()
   screenMotion.show(phone, app, state.screen, content)
-  if (state.screen === 'loading') {
-    const progress = app.querySelector('.progress')
-    const finish = () => {
-      if (progress.isConnected) go('results', {}, true)
-    }
-    screenMotion.runProgress(progress, () => {
-      if (dialog.open) dialog.addEventListener('close', finish, {once: true})
-      else finish()
-    })
-  }
   // Fetch the next screen's photos before the user reaches the cards.
   const next = state.screen === 'home' ? ['budget', 'center', 'metro']
     : state.screen === 'search' ? ['park','river'] : []
